@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d12">
+  <title>APIShift — API migration intelligence</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --surface: #11141b;
+      --surface-raised: #171b24;
+      --surface-soft: #1c212c;
+      --line: #272d39;
+      --line-soft: #202530;
+      --text: #edf0f7;
+      --muted: #8c95a6;
+      --faint: #606a7b;
+      --green: #70e1b0;
+      --green-bg: #142b25;
+      --amber: #f0bf73;
+      --amber-bg: #302719;
+      --red: #fb8e91;
+      --red-bg: #321d23;
+      --blue: #98a9ff;
+      --blue-bg: #202642;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 68% -12%, rgba(108, 126, 255, .09), transparent 35rem),
+        var(--bg);
+      color: var(--text);
+      font: 14px/1.5 var(--sans);
+      min-height: 100vh;
+    }
+
+    button { font: inherit; }
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+    }
+
+    .app-shell { min-height: 100vh; }
+    .topbar {
+      align-items: center;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      height: 66px;
+      justify-content: space-between;
+      padding: 0 42px;
+    }
+    .brand, .topbar-right, .brand-mark, .breadcrumb, .status-pill, .button,
+    .section-heading, .repo-row, .change-row, .file-row, .agent-step,
+    .metric-label, .bottom-note, .tab-list, .test-row, .evidence-link {
+      align-items: center;
+      display: flex;
+    }
+    .brand { gap: 11px; font-size: 15px; font-weight: 680; letter-spacing: -.3px; }
+    .brand-mark {
+      background: linear-gradient(145deg, #a4afff, #6578f6);
+      border-radius: 9px;
+      color: #0d1020;
+      height: 30px;
+      justify-content: center;
+      width: 30px;
+    }
+    .brand-mark svg { height: 17px; width: 17px; }
+    .brand-sub { color: var(--muted); font-weight: 450; margin-left: 2px; }
+    .topbar-right { color: var(--muted); gap: 22px; font-size: 12px; }
+    .avatar {
+      align-items: center;
+      background: #282d3b;
+      border: 1px solid #3a4152;
+      border-radius: 50%;
+      color: #c9d0ff;
+      display: flex;
+      font-size: 11px;
+      height: 29px;
+      justify-content: center;
+      width: 29px;
+    }
+
+    main { margin: 0 auto; max-width: 1320px; padding: 34px 42px 58px; }
+    .breadcrumb { color: var(--muted); font-size: 12px; gap: 9px; margin-bottom: 25px; }
+    .breadcrumb strong { color: #c7ccda; font-weight: 550; }
+    .slash { color: #454d5c; }
+    .page-heading {
+      align-items: flex-end;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 25px;
+    }
+    .eyebrow {
+      color: #9da8ff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.35px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    h1 { font-size: 28px; letter-spacing: -.9px; line-height: 1.2; margin: 0; }
+    .subtitle { color: var(--muted); margin: 8px 0 0; }
+    .button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+      gap: 8px;
+      justify-content: center;
+      min-height: 38px;
+      padding: 0 14px;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button-primary {
+      background: #dce1ff;
+      border-color: #dce1ff;
+      color: #171a2a;
+      font-weight: 650;
+    }
+    .button-primary:hover { background: #eef0ff; }
+    .button-secondary { background: #171b24; color: #dce0ea; }
+    .button-secondary:hover { background: #202632; border-color: #3a4352; }
+    .button svg { height: 15px; width: 15px; }
+    .button:disabled { cursor: wait; opacity: .75; transform: none; }
+
+    .demo-banner {
+      align-items: center;
+      background: rgba(240, 191, 115, .055);
+      border: 1px solid rgba(240, 191, 115, .19);
+      border-radius: 9px;
+      color: #c5b28e;
+      display: flex;
+      font-size: 12px;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding: 10px 13px;
+    }
+    .demo-banner strong { color: #e6c891; font-weight: 630; }
+    .demo-dot { background: var(--amber); border-radius: 50%; flex: 0 0 6px; height: 6px; }
+    .demo-banner .banner-spacer { flex: 1; }
+    .fixture-label { color: #a8946c; font: 10px var(--mono); white-space: nowrap; }
+
+    .metrics {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 19px;
+    }
+    .metric-card {
+      background: linear-gradient(145deg, rgba(22, 26, 35, .97), rgba(17, 20, 27, .97));
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      min-height: 88px;
+      padding: 14px 16px;
+    }
+    .metric-label { color: var(--muted); font-size: 11px; gap: 7px; }
+    .metric-icon { color: #8995a8; height: 14px; width: 14px; }
+    .metric-value { font-size: 21px; font-weight: 640; letter-spacing: -.5px; margin-top: 6px; }
+    .metric-foot { color: var(--faint); font-size: 10px; margin-left: 7px; }
+    .metric-value-row { align-items: baseline; display: flex; }
+
+    .workspace {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 700px;
+      overflow: hidden;
+    }
+    .sidebar {
+      background: rgba(16, 19, 26, .82);
+      border-right: 1px solid var(--line);
+      padding: 18px 14px;
+    }
+    .sidebar-title {
+      color: #7f899a;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      margin: 0 0 12px 8px;
+      text-transform: uppercase;
+    }
+    .repo-row {
+      background: #1b202a;
+      border: 1px solid #2c3340;
+      border-radius: 8px;
+      gap: 10px;
+      margin-bottom: 22px;
+      padding: 10px;
+    }
+    .repo-icon {
+      align-items: center;
+      background: #262d3a;
+      border-radius: 6px;
+      color: #c2caff;
+      display: flex;
+      height: 29px;
+      justify-content: center;
+      width: 29px;
+    }
+    .repo-icon svg { height: 15px; width: 15px; }
+    .repo-name { font-size: 12px; font-weight: 590; }
+    .repo-branch { color: var(--muted); font: 10px var(--mono); margin-top: 2px; }
+    .repo-chevron { color: #6f7888; margin-left: auto; }
+    .change-list { display: grid; gap: 5px; }
+    .change-row {
+      border-radius: 7px;
+      color: #acb4c3;
+      cursor: pointer;
+      gap: 9px;
+      min-height: 39px;
+      padding: 0 9px;
+    }
+    .change-row:hover { background: #171c25; }
+    .change-row.active { background: #20243a; color: #e1e4ff; }
+    .change-symbol { color: #b6a4ff; font: 12px var(--mono); width: 14px; }
+    .change-count {
+      background: #30283b;
+      border-radius: 10px;
+      color: #d3b6ff;
+      font: 10px var(--mono);
+      margin-left: auto;
+      padding: 2px 6px;
+    }
+    .sidebar-divider { border-top: 1px solid var(--line-soft); margin: 20px 2px; }
+    .file-list { display: grid; gap: 2px; }
+    .file-row {
+      border-radius: 6px;
+      color: #8993a4;
+      font: 10px var(--mono);
+      gap: 8px;
+      min-height: 28px;
+      overflow: hidden;
+      padding: 0 8px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .file-row svg { color: #818ca3; flex: 0 0 13px; height: 13px; width: 13px; }
+    .file-row.changed { color: #c3c9d5; }
+    .file-row.changed svg { color: var(--amber); }
+    .side-footer {
+      border-top: 1px solid var(--line-soft);
+      color: #758092;
+      font-size: 10px;
+      line-height: 1.6;
+      margin-top: 24px;
+      padding: 13px 7px 0;
+    }
+    .side-footer strong { color: #b2bac9; font-weight: 550; }
+
+    .main-panel { min-width: 0; }
+    .panel-top {
+      align-items: center;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      justify-content: space-between;
+      min-height: 56px;
+      padding: 0 21px;
+    }
+    .panel-title { color: #e0e4ee; font-size: 12px; font-weight: 600; }
+    .status-pill {
+      background: var(--green-bg);
+      border: 1px solid rgba(112, 225, 176, .15);
+      border-radius: 20px;
+      color: var(--green);
+      font-size: 10px;
+      gap: 6px;
+      padding: 4px 8px;
+    }
+    .status-pill .dot { background: currentColor; border-radius: 50%; height: 5px; width: 5px; }
+    .tab-list { border-bottom: 1px solid var(--line-soft); gap: 22px; padding: 0 21px; }
+    .tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: #8791a1;
+      cursor: pointer;
+      font-size: 11px;
+      margin-bottom: -1px;
+      padding: 13px 1px 11px;
+    }
+    .tab:hover { color: #c8ceda; }
+    .tab.active { border-bottom-color: #9da8ff; color: #dce1ff; }
+    .tab-count {
+      background: #282e3a;
+      border-radius: 8px;
+      color: #b5bdcc;
+      font-size: 9px;
+      margin-left: 5px;
+      padding: 1px 5px;
+    }
+    .view { display: none; padding: 20px 21px 23px; }
+    .view.active { display: block; }
+    .section-heading { justify-content: space-between; margin-bottom: 13px; }
+    .section-heading h2 { font-size: 12px; font-weight: 620; margin: 0; }
+    .section-heading p { color: var(--muted); font-size: 10px; margin: 4px 0 0; }
+    .small-link { background: transparent; border: 0; color: #aab4ff; cursor: pointer; font-size: 10px; padding: 4px 0; }
+
+    .summary-card {
+      background: linear-gradient(110deg, rgba(30, 35, 54, .74), rgba(22, 27, 38, .77));
+      border: 1px solid #30364a;
+      border-radius: 9px;
+      margin-bottom: 17px;
+      padding: 14px 15px;
+    }
+    .summary-top { align-items: flex-start; display: flex; gap: 11px; }
+    .summary-icon {
+      align-items: center;
+      background: var(--blue-bg);
+      border: 1px solid #343d69;
+      border-radius: 7px;
+      color: #b4beff;
+      display: flex;
+      flex: 0 0 30px;
+      height: 30px;
+      justify-content: center;
+    }
+    .summary-icon svg { height: 15px; width: 15px; }
+    .summary-text { color: #d5d9e7; font-size: 12px; line-height: 1.6; }
+    .summary-text strong { color: #f0f1f8; font-weight: 620; }
+    .summary-text code, .code-inline {
+      background: rgba(9, 12, 18, .52);
+      border: 1px solid rgba(114, 125, 154, .14);
+      border-radius: 4px;
+      color: #d8c6ff;
+      font: 10px var(--mono);
+      padding: 2px 5px;
+    }
+    .summary-meta {
+      border-top: 1px solid rgba(110, 122, 153, .14);
+      color: #8791a6;
+      display: flex;
+      font-size: 10px;
+      gap: 17px;
+      margin-top: 12px;
+      padding-top: 10px;
+    }
+    .confidence { color: var(--green); }
+    .confidence::before { content: "●"; font-size: 7px; margin-right: 5px; vertical-align: 1px; }
+
+    .impact-list { border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
+    .impact-header, .impact-item {
+      align-items: center;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 108px 90px;
+      gap: 8px;
+    }
+    .impact-header {
+      background: #151922;
+      color: #748093;
+      font-size: 9px;
+      letter-spacing: .45px;
+      min-height: 32px;
+      padding: 0 12px;
+      text-transform: uppercase;
+    }
+    .impact-item {
+      border-top: 1px solid var(--line-soft);
+      min-height: 47px;
+      padding: 0 12px;
+    }
+    .impact-path { color: #c6ccda; font: 10px var(--mono); }
+    .impact-path .path-folder { color: #727d90; }
+    .impact-type {
+      background: #292438;
+      border-radius: 4px;
+      color: #cbb8fb;
+      display: inline-block;
+      font-size: 9px;
+      padding: 3px 6px;
+      width: fit-content;
+    }
+    .impact-type.test { background: #183027; color: #8de1b6; }
+    .impact-severity { color: var(--red); font-size: 9px; }
+    .impact-severity.medium { color: var(--amber); }
+    .evidence-card {
+      background: rgba(17, 21, 29, .75);
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      margin-top: 14px;
+      padding: 12px 13px;
+    }
+    .evidence-title { color: #aeb7c6; font-size: 10px; font-weight: 600; margin-bottom: 8px; }
+    .evidence-link { color: #a7b2c4; font: 10px var(--mono); gap: 7px; line-height: 1.8; }
+    .evidence-link svg { color: #8f9cff; height: 12px; width: 12px; }
+    .evidence-note { color: #707b8e; font: 9px var(--mono); margin-left: auto; }
+    .bottom-note { color: #727d8f; font-size: 9px; gap: 7px; margin-top: 12px; }
+    .bottom-note svg { color: #9ba6bc; height: 12px; width: 12px; }
+
+    .patch-banner {
+      align-items: center;
+      background: rgba(112, 225, 176, .055);
+      border: 1px solid rgba(112, 225, 176, .16);
+      border-radius: 8px;
+      color: #a9cab9;
+      display: flex;
+      font-size: 10px;
+      gap: 8px;
+      margin-bottom: 13px;
+      padding: 9px 11px;
+    }
+    .patch-banner svg { color: var(--green); height: 13px; width: 13px; }
+    .patch-file {
+      background: #141820;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .patch-file-head {
+      align-items: center;
+      background: #171b24;
+      border-bottom: 1px solid var(--line-soft);
+      color: #b8c0ce;
+      display: flex;
+      font: 10px var(--mono);
+      justify-content: space-between;
+      padding: 9px 12px;
+    }
+    .patch-file-head span:last-child { color: #768194; font: 9px var(--sans); }
+    .diff { font: 10px/1.9 var(--mono); overflow-x: auto; padding: 9px 0; }
+    .diff-line { display: flex; min-width: 470px; padding: 0 12px; white-space: pre; }
+    .diff-line .line-no { color: #657084; flex: 0 0 35px; user-select: none; }
+    .diff-line.removed { background: rgba(251, 142, 145, .09); color: #f5a1a5; }
+    .diff-line.added { background: rgba(112, 225, 176, .09); color: #8be1b1; }
+    .diff-line.context { color: #9da6b6; }
+    .patch-actions { display: flex; gap: 9px; margin-top: 15px; }
+    .patch-disclaimer { color: #747e8f; font-size: 9px; margin-top: 10px; }
+
+    .test-summary {
+      align-items: center;
+      background: #151a22;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 11px;
+      padding: 12px 13px;
+    }
+    .test-total { color: #e0e5ef; font-size: 12px; font-weight: 620; }
+    .test-sub { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .pass-count { color: var(--green); font: 12px var(--mono); }
+    .test-list { border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
+    .test-row { border-bottom: 1px solid var(--line-soft); gap: 9px; min-height: 42px; padding: 0 12px; }
+    .test-row:last-child { border-bottom: 0; }
+    .test-check { color: var(--green); font-size: 12px; }
+    .test-name { color: #bec6d3; font: 10px var(--mono); }
+    .test-time { color: #717c8c; font: 9px var(--mono); margin-left: auto; }
+    .test-runner { color: #717c8c; font-size: 9px; margin-top: 11px; }
+
+    .agent-trace {
+      background: #11151c;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      margin-top: 16px;
+      overflow: hidden;
+    }
+    .trace-head {
+      align-items: center;
+      background: #151922;
+      border-bottom: 1px solid var(--line-soft);
+      color: #9fa9ba;
+      display: flex;
+      font-size: 10px;
+      justify-content: space-between;
+      padding: 10px 12px;
+    }
+    .trace-head span:last-child { color: #6f7a8c; font: 9px var(--mono); }
+    .trace-body { padding: 5px 12px 8px; }
+    .agent-step { color: #929cad; font-size: 10px; gap: 9px; min-height: 29px; }
+    .step-icon { color: var(--green); font-size: 10px; width: 12px; }
+    .agent-step.pending { color: #637083; }
+    .agent-step.pending .step-icon { color: #637083; }
+    .step-time { color: #667183; font: 9px var(--mono); margin-left: auto; }
+    .thinking { animation: pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .4; } }
+
+    .toast {
+      background: #202a27;
+      border: 1px solid rgba(112, 225, 176, .28);
+      border-radius: 8px;
+      bottom: 22px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, .35);
+      color: #c0e8d2;
+      font-size: 12px;
+      opacity: 0;
+      padding: 11px 15px;
+      pointer-events: none;
+      position: fixed;
+      right: 24px;
+      transform: translateY(8px);
+      transition: all .2s ease;
+      z-index: 3;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      main { padding-left: 22px; padding-right: 22px; }
+      .topbar { padding: 0 22px; }
+      .workspace { grid-template-columns: 220px minmax(0, 1fr); }
+      .impact-header, .impact-item { grid-template-columns: minmax(0, 1fr) 88px 72px; }
+    }
+    @media (max-width: 680px) {
+      .topbar { height: 58px; padding: 0 16px; }
+      .topbar-right { gap: 11px; }
+      .topbar-right > span { display: none; }
+      main { padding: 23px 13px 35px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 16px; }
+      h1 { font-size: 25px; }
+      .page-heading > .button { width: 100%; }
+      .demo-banner { align-items: flex-start; }
+      .fixture-label { display: none; }
+      .metrics { gap: 8px; grid-template-columns: repeat(2, 1fr); }
+      .metric-card { min-height: 79px; padding: 11px 12px; }
+      .metric-value { font-size: 19px; }
+      .workspace { display: block; min-height: 0; }
+      .sidebar { border-bottom: 1px solid var(--line); border-right: 0; padding: 12px; }
+      .sidebar-title, .sidebar-divider, .file-list, .side-footer { display: none; }
+      .repo-row { margin-bottom: 0; }
+      .change-list { display: none; }
+      .panel-top { padding: 0 13px; }
+      .tab-list { gap: 17px; padding: 0 13px; }
+      .view { padding: 15px 13px 18px; }
+      .impact-header, .impact-item { grid-template-columns: minmax(0, 1fr) 76px; }
+      .impact-header > :last-child, .impact-item > :last-child { display: none; }
+      .summary-meta { flex-wrap: wrap; gap: 8px 13px; }
+      .evidence-note { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
+    /* ---- Step 5 additions: live data, controls, verdicts ---- */
+    .controls { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; }
+    .field select {
+      background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+      font: 13px var(--sans); min-height: 38px; min-width: 230px; padding: 0 10px;
+    }
+    .check { align-items: center; color: #c3c9d5; display: flex; font-size: 12px; gap: 7px; min-height: 38px; }
+    .case-desc { color: var(--muted); font-size: 12px; margin: 0 0 22px; max-width: 900px; }
+    .error-banner {
+      background: var(--red-bg); border: 1px solid #5a2e36; border-radius: 10px; color: #ffc2c4;
+      font-size: 12px; margin-bottom: 18px; padding: 11px 14px;
+    }
+    .empty { border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 12px; padding: 26px; text-align: center; }
+    .status-pill.running { background: var(--blue-bg); color: var(--blue); }
+    .status-pill.error { background: var(--red-bg); color: var(--red); }
+    .status-pill.idle { background: var(--surface-soft); color: var(--muted); }
+    .target-head { color: #c7ccda; font-size: 11px; font-weight: 600; margin: 18px 0 8px; }
+    .target-head code { color: var(--amber); }
+    .cand {
+      border: 1px solid var(--line-soft); border-radius: 9px; display: grid; gap: 4px 12px;
+      grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 7px; padding: 9px 12px;
+    }
+    .cand-where { color: #c3c9d5; font: 11px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cand-where .sym { color: var(--muted); }
+    .cand-code { color: #9da6b6; font: 11px var(--mono); grid-column: 1 / -1; overflow-x: auto; white-space: pre; }
+    .cand-reason { color: var(--muted); font-size: 11px; grid-column: 1 / -1; }
+    .cand-meta { color: var(--faint); font: 9px var(--mono); }
+    .badge { border-radius: 6px; font: 600 9px var(--mono); letter-spacing: .5px; padding: 3px 7px; text-transform: uppercase; }
+    .badge.affected { background: var(--red-bg); color: var(--red); }
+    .badge.unrelated { background: var(--green-bg); color: var(--green); }
+    .badge.kept { background: var(--amber-bg); color: var(--amber); }
+    .badge.pass { background: var(--green-bg); color: var(--green); }
+    .badge.attention { background: var(--amber-bg); color: var(--amber); }
+    .badge.fail, .badge.rejected { background: var(--red-bg); color: var(--red); }
+    .badge.patched { background: var(--blue-bg); color: var(--blue); }
+    .badge.unchanged { background: var(--surface-soft); color: var(--muted); }
+    .change-card { border: 1px solid var(--line-soft); border-radius: 10px; margin-bottom: 9px; padding: 12px 14px; }
+    .change-card .msg { color: #dfe3ec; font-size: 13px; }
+    .change-card .meta { color: var(--muted); font: 10px var(--mono); margin-top: 6px; }
+    .step-icon.running { animation: spin 1s linear infinite; color: var(--blue); display: inline-block; }
+    .step-icon.skipped { color: var(--faint); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .diff-line.hunk { color: #8e9aff; }
+    .file-note { color: var(--muted); font-size: 11px; padding: 8px 12px; }
+    .file-note.bad { color: var(--red); }
+    .list-plain { margin: 6px 0 14px; padding-left: 18px; color: #c3c9d5; font-size: 12px; }
+    .mono-row { color: #a7b2c4; font: 11px var(--mono); padding: 4px 0; white-space: pre-wrap; }
+    .output { background: #0d1016; border: 1px solid var(--line-soft); border-radius: 8px; color: #9da6b6;
+              font: 10px var(--mono); margin-top: 8px; max-height: 240px; overflow: auto; padding: 10px; white-space: pre; }
+    .bench { border-collapse: collapse; font-size: 12px; margin-bottom: 18px; width: 100%; }
+    .bench th { color: var(--muted); font-size: 10px; font-weight: 600; text-align: left; text-transform: uppercase; }
+    .bench th, .bench td { border-bottom: 1px solid var(--line-soft); padding: 7px 8px; }
+    .bench td.num { font-family: var(--mono); text-align: right; }
+    .bench tr.llm td { color: var(--green); }
+    .side-footer code { color: #c7ccda; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10M7 17h10M14 4l3 3-3 3M10 14l-3 3 3 3"/></svg>
+        </span>
+        APIShift <span class="brand-sub">/ migration intelligence</span>
+      </div>
+      <div class="topbar-right"><span>Local server · 127.0.0.1 · your code never leaves this machine except to the LLM you pick</span></div>
+    </header>
+
+    <main>
+      <section class="page-heading" aria-labelledby="page-title">
+        <div>
+          <div class="eyebrow">Contract change analysis</div>
+          <h1 id="page-title">Review API migration</h1>
+          <p class="subtitle">Diff the API, find affected code, filter false alarms, propose and validate a patch.</p>
+        </div>
+      </section>
+
+      <form class="controls" id="run-form">
+        <div class="field">
+          <label for="case-select">Case</label>
+          <select id="case-select" required></select>
+        </div>
+        <div class="field">
+          <label for="provider-select">LLM</label>
+          <select id="provider-select">
+            <option value="none">No LLM (static only, free, instant)</option>
+            <option value="gemini">Gemini (free tier)</option>
+            <option value="claude">Claude (paid API)</option>
+          </select>
+        </div>
+        <label class="check"><input type="checkbox" id="tests-check" checked> Run the repo's tests during validation</label>
+        <button class="button button-primary" id="analyze-button" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg>
+          <span id="analyze-label">Run analysis</span>
+        </button>
+      </form>
+      <p class="case-desc" id="case-desc"></p>
+      <div class="error-banner" id="error-banner" role="alert" hidden></div>
+
+      <section class="metrics" aria-label="Analysis summary">
+        <article class="metric-card">
+          <div class="metric-label">Breaking changes</div>
+          <div class="metric-value-row"><span class="metric-value" id="m-breaking">–</span><span class="metric-foot" id="m-breaking-foot">run an analysis</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">Candidate lines</div>
+          <div class="metric-value-row"><span class="metric-value" id="m-cands">–</span><span class="metric-foot" id="m-cands-foot"></span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">Files in patch</div>
+          <div class="metric-value-row"><span class="metric-value" id="m-patch">–</span><span class="metric-foot" id="m-patch-foot"></span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label">Validation</div>
+          <div class="metric-value-row"><span class="metric-value" id="m-valid" style="font-size:18px">–</span><span class="metric-foot" id="m-valid-foot"></span></div>
+        </article>
+      </section>
+
+      <section class="workspace" aria-label="Migration analysis workspace">
+        <aside class="sidebar" aria-label="Changes and affected files">
+          <div class="sidebar-title">Contract changes</div>
+          <div class="change-list" id="side-changes"><div class="file-note">No analysis yet.</div></div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-title">Affected files</div>
+          <div class="file-list" id="side-files"><div class="file-note">No analysis yet.</div></div>
+          <div class="side-footer" id="side-footer"></div>
+        </aside>
+
+        <div class="main-panel">
+          <div class="panel-top">
+            <span class="panel-title">Migration report</span>
+            <span class="status-pill idle" id="status-pill"><span class="dot"></span><span id="status-label">Idle</span></span>
+          </div>
+          <nav class="tab-list" aria-label="Analysis views" role="tablist">
+            <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="patch">Patch <span class="tab-count" id="count-patch">0</span></button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="validation">Validation</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="benchmark">Benchmark</button>
+          </nav>
+
+          <section class="view active" data-view="overview" role="tabpanel">
+            <section class="agent-trace" aria-label="Pipeline progress" style="margin-top:0">
+              <div class="trace-head"><span>Pipeline</span><span id="trace-total"></span></div>
+              <div class="trace-body" id="trace-body"></div>
+            </section>
+            <div class="section-heading" style="margin-top:22px">
+              <div><h2>Root cause</h2><p>What changed in the API, with evidence from the spec</p></div>
+            </div>
+            <div id="root-cause"><div class="empty">Pick a case and press <strong>Run analysis</strong>.</div></div>
+            <div class="section-heading" style="margin-top:22px">
+              <div><h2>Impact map</h2><p>Every candidate line, and the verdict on it</p></div>
+              <span class="cand-meta" id="impact-count"></span>
+            </div>
+            <div id="impact"></div>
+            <div class="warnings" id="warnings"></div>
+          </section>
+
+          <section class="view" data-view="patch" role="tabpanel" hidden>
+            <div class="section-heading">
+              <div><h2>Suggested migration patch</h2><p>Search/replace edits from the LLM, checked and turned into a diff</p></div>
+              <span class="cand-meta" id="patch-stats"></span>
+            </div>
+            <div class="patch-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>Preview only. Nothing has been applied to the repository: review it, then <code>git apply</code> it yourself.</div>
+            <div id="patch-files"><div class="empty">No patch yet. Patches need an LLM: choose Gemini or Claude.</div></div>
+            <div class="patch-actions" id="patch-actions" hidden>
+              <button class="button button-secondary" type="button" id="copy-patch">Copy diff</button>
+              <button class="button button-secondary" type="button" id="download-patch">Download .patch</button>
+            </div>
+          </section>
+
+          <section class="view" data-view="validation" role="tabpanel" hidden>
+            <div class="section-heading">
+              <div><h2>Validation results</h2><p>The patch applied to a temporary copy: re-scan, tests before and after, test edits</p></div>
+            </div>
+            <div id="validation"><div class="empty">No validation yet. It runs after a patch is generated.</div></div>
+          </section>
+
+          <section class="view" data-view="benchmark" role="tabpanel" hidden>
+            <div class="section-heading">
+              <div><h2>Benchmark results</h2><p>Saved runs of <code>apishift eval</code> against hand-labelled answer keys</p></div>
+            </div>
+            <div id="benchmark"><div class="empty">Loading…</div></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var state = { cases: [], result: null, poll: null };
+
+    /* Every piece of text from the server goes through esc(): the page shows
+       code from the analysed repo, and "<script>" in that code must stay text. */
+    function esc(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function pct(x) { return x == null ? "n/a" : (x * 100).toFixed(1) + "%"; }
+    function toast(msg) {
+      var t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toast.timer); toast.timer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+    }
+    function api(path, options) {
+      return fetch(path, options).then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) { throw new Error(data.error || ("HTTP " + res.status)); }
+          return data;
+        });
+      });
+    }
+
+    /* ---------- tabs ---------- */
+    var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
+    function showTab(name) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-tab") === name;
+        t.classList.toggle("active", on); t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      document.querySelectorAll("[data-view]").forEach(function (v) {
+        var on = v.getAttribute("data-view") === name;
+        v.classList.toggle("active", on); v.hidden = !on;
+      });
+    }
+    tabs.forEach(function (t) { t.addEventListener("click", function () { showTab(t.getAttribute("data-tab")); }); });
+
+    /* ---------- status ---------- */
+    function setStatus(kind, label) {
+      var pill = $("status-pill");
+      pill.className = "status-pill " + kind;
+      $("status-label").textContent = label;
+    }
+    function showError(message) {
+      var b = $("error-banner");
+      b.hidden = !message; b.textContent = message || "";
+    }
+
+    /* ---------- cases ---------- */
+    function loadCases() {
+      return api("/api/cases").then(function (cases) {
+        state.cases = cases;
+        $("case-select").innerHTML = cases.map(function (c) {
+          return '<option value="' + esc(c.name) + '">' + esc(c.name) + "</option>";
+        }).join("");
+        describeCase();
+      });
+    }
+    function describeCase() {
+      var name = $("case-select").value;
+      var c = state.cases.filter(function (x) { return x.name === name; })[0];
+      $("case-desc").textContent = c ? c.description : "";
+    }
+    $("case-select").addEventListener("change", describeCase);
+
+    /* ---------- running ---------- */
+    $("run-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      showError(""); clearInterval(state.poll);
+      $("analyze-button").disabled = true; $("analyze-label").textContent = "Running…";
+      setStatus("running", "Starting");
+      api("/api/runs", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ case: $("case-select").value, provider: $("provider-select").value,
+                               run_tests: $("tests-check").checked })
+      }).then(function (started) {
+        state.poll = setInterval(function () { poll(started.id); }, 1000);
+        poll(started.id);
+      }).catch(finishWithError);
+    });
+
+    function poll(id) {
+      api("/api/runs/" + encodeURIComponent(id)).then(function (run) {
+        renderTrace(run.stages);
+        if (run.state === "running") {
+          var current = Object.keys(run.stages).filter(function (k) { return run.stages[k].state === "running"; })[0];
+          setStatus("running", current ? run.stages[current].label : "Running");
+          return;
+        }
+        clearInterval(state.poll);
+        $("analyze-button").disabled = false; $("analyze-label").textContent = "Run analysis";
+        if (run.state === "error") { return finishWithError(new Error(run.error)); }
+        setStatus("", "Analysis complete");
+        renderResult(run.result);
+      }).catch(finishWithError);
+    }
+    function finishWithError(err) {
+      clearInterval(state.poll);
+      $("analyze-button").disabled = false; $("analyze-label").textContent = "Run analysis";
+      setStatus("error", "Failed");
+      showError(err.message);
+    }
+
+    /* ---------- rendering: pipeline trace ---------- */
+    function renderTrace(stages, trace) {
+      var seconds = {};
+      (trace || []).forEach(function (t) { seconds[t.stage] = t.seconds; });
+      $("trace-body").innerHTML = Object.keys(stages).map(function (key) {
+        var s = stages[key];
+        var icon = { done: "✓", running: "◌", skipped: "–", waiting: "·" }[s.state] || "·";
+        var cls = s.state === "waiting" ? "agent-step pending" : "agent-step";
+        var time = seconds[key] != null && s.state === "done" ? seconds[key].toFixed(1) + "s" : "";
+        return '<div class="' + cls + '"><span class="step-icon ' + esc(s.state) + '">' + icon + "</span><span>" +
+          esc(s.label) + (s.detail ? ' <span class="cand-meta">· ' + esc(s.detail) + "</span>" : "") +
+          '</span><span class="step-time">' + time + "</span></div>";
+      }).join("");
+    }
+
+    /* ---------- rendering: the result ---------- */
+    function renderResult(r) {
+      state.result = r;
+      var stages = {};
+      r.trace.forEach(function (t) { stages[t.stage] = { label: t.label, state: t.state, detail: t.detail }; });
+      renderTrace(stages, r.trace);
+      var total = r.trace.reduce(function (sum, t) { return sum + t.seconds; }, 0);
+      $("trace-total").textContent = total.toFixed(1) + "s total" + (r.model ? " · " + r.model : "");
+
+      var cands = [].concat.apply([], r.targets.map(function (t) { return t.candidates; }));
+      var affected = cands.filter(function (c) { return c.affected; });
+      var patched = r.patch ? r.patch.files.filter(function (f) { return f.status === "patched"; }) : [];
+
+      $("m-breaking").textContent = r.summary.breaking;
+      $("m-breaking-foot").textContent = "v" + r.old_version + " → v" + r.new_version;
+      $("m-cands").textContent = cands.length;
+      $("m-cands-foot").textContent = r.judged
+        ? affected.length + " affected · " + (cands.length - affected.length) + " filtered"
+        : "not judged (no LLM)";
+      $("m-patch").textContent = r.patch ? patched.length : "–";
+      $("m-patch-foot").textContent = r.patch ? (r.patch.files.length - patched.length) + " unchanged/rejected" : "needs an LLM";
+      var label = { pass: "Ready for review", attention: "Needs attention", fail: "Failed" };
+      $("m-valid").textContent = r.validation ? label[r.validation.verdict] : "–";
+      $("m-valid-foot").textContent = r.validation ? "" : "after a patch";
+      $("count-patch").textContent = patched.length;
+
+      renderSidebar(r, affected, patched);
+      renderRootCause(r);
+      renderImpact(r, cands.length);
+      renderPatch(r);
+      renderValidation(r);
+    }
+
+    function renderSidebar(r, affected, patched) {
+      var symbol = { breaking: ["!", "#fb8e91"], warning: ["~", "#f0bf73"], safe: ["+", "#70e1b0"] };
+      $("side-changes").innerHTML = r.changes.map(function (c) {
+        var s = symbol[c.severity];
+        return '<div class="change-row"><span class="change-symbol" style="color:' + s[1] + '">' + s[0] +
+          "</span><span>" + esc(c.kind.replace(/_/g, " ")) + '</span><span class="change-count">' +
+          c.endpoints.length + "</span></div>";
+      }).join("") || '<div class="file-note">No changes.</div>';
+
+      var inPatch = {};
+      patched.forEach(function (f) { inPatch[f.file] = true; });
+      var files = {};
+      affected.forEach(function (c) { files[c.file] = true; });
+      $("side-files").innerHTML = Object.keys(files).sort().map(function (f) {
+        return '<div class="file-row' + (inPatch[f] ? " changed" : "") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>' + esc(f) + "</div>";
+      }).join("") || '<div class="file-note">None.</div>';
+
+      $("side-footer").innerHTML = "<strong>Scanned</strong><br>" + r.files_scanned + " Python file(s)" +
+        (r.tokens ? "<br><strong>Tokens</strong><br><code>" + r.tokens.input + " in / " + r.tokens.output + " out</code>" : "");
+    }
+
+    function renderRootCause(r) {
+      var risky = r.changes.filter(function (c) { return c.severity !== "safe"; });
+      var safe = r.changes.length - risky.length;
+      $("root-cause").innerHTML = (risky.map(function (c) {
+        return '<div class="change-card"><span class="badge ' + (c.severity === "breaking" ? "fail" : "attention") + '">' +
+          esc(c.severity) + '</span> <span class="msg">' + esc(c.message) + '</span><div class="meta">endpoints: ' +
+          esc(c.endpoints.join(", ")) + (c.old_pointer ? "<br>old spec: " + esc(c.old_pointer) : "") +
+          (c.new_pointer ? "<br>new spec: " + esc(c.new_pointer) : "") + "</div></div>";
+      }).join("") || '<div class="empty">No breaking or warning changes.</div>') +
+        (safe ? '<div class="file-note">+ ' + safe + " safe change(s) (can't break existing code)</div>" : "");
+    }
+
+    function renderImpact(r, count) {
+      $("impact-count").textContent = count + " candidate line(s)";
+      $("impact").innerHTML = r.targets.map(function (t) {
+        var rows = t.candidates.slice().sort(function (a, b) { return (b.affected - a.affected) || a.file.localeCompare(b.file) || a.line - b.line; });
+        return '<div class="target-head">Searching for <code>' + esc(t.label) + "</code> · " + esc(t.message) + "</div>" +
+          (rows.map(function (c) {
+            var badge = !r.judged ? ["kept", "not judged"]
+              : c.source === "fallback" ? ["kept", "kept (fail-safe)"]
+              : c.affected ? ["affected", "affected"] : ["unrelated", "unrelated"];
+            return '<div class="cand"><div class="cand-where">' + esc(c.file) + ":" + c.line +
+              ' <span class="sym">· ' + esc(c.symbol) + " · " + esc(c.kinds.join(", ")) + '</span></div>' +
+              '<span class="badge ' + badge[0] + '">' + badge[1] + "</span>" +
+              '<div class="cand-code">' + esc(c.code) + "</div>" +
+              (r.judged ? '<div class="cand-reason">' + esc(c.reason) + ' <span class="cand-meta">(' + esc(c.confidence) + ")</span></div>" : "") +
+              "</div>";
+          }).join("") || '<div class="file-note">No code found for this change.</div>');
+      }).join("") || '<div class="empty">Nothing to look for: no breaking or warning changes.</div>';
+      $("warnings").innerHTML = (r.warnings || []).map(function (w) {
+        return '<div class="file-note bad">warning: ' + esc(w) + "</div>";
+      }).join("");
+    }
+
+    function diffLines(diff) {
+      var html = [], oldNo = 0, newNo = 0;
+      diff.split("\n").forEach(function (line) {
+        if (!line || line.indexOf("---") === 0 || line.indexOf("+++") === 0) { return; }
+        var m = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
+        if (m) { oldNo = +m[1]; newNo = +m[2]; html.push('<div class="diff-line hunk"><span class="line-no"></span><span>' + esc(line) + "</span></div>"); return; }
+        var kind = line[0] === "+" ? "added" : line[0] === "-" ? "removed" : "context";
+        var no = kind === "added" ? newNo++ : kind === "removed" ? oldNo++ : (oldNo++, newNo++);
+        html.push('<div class="diff-line ' + kind + '"><span class="line-no">' + no + "</span><span>" + esc(line) + "</span></div>");
+      });
+      return html.join("");
+    }
+
+    function renderPatch(r) {
+      var p = r.patch;
+      $("patch-actions").hidden = !(p && p.diff);
+      if (!p) {
+        $("patch-stats").textContent = "";
+        $("patch-files").innerHTML = '<div class="empty">' + (r.judged ? "No patch: nothing was affected." :
+          "No patch. Patches need an LLM: choose Gemini or Claude and run again.") + "</div>";
+        return;
+      }
+      var plus = (p.diff.match(/^\+(?!\+\+)/gm) || []).length, minus = (p.diff.match(/^-(?!--)/gm) || []).length;
+      $("patch-stats").textContent = p.files.length + " file(s) · +" + plus + " −" + minus;
+      $("patch-files").innerHTML = p.files.map(function (f) {
+        return '<div class="patch-file"><div class="patch-file-head"><span>' + esc(f.file) + '</span><span class="badge ' +
+          esc(f.status) + '">' + esc(f.status) + "</span></div>" +
+          (f.summary ? '<div class="file-note">model: ' + esc(f.summary) + "</div>" : "") +
+          (f.status === "rejected" ? '<div class="file-note bad">rejected: ' + esc(f.reason) + " (none of this file's edits were applied; fix it by hand)</div>" : "") +
+          (f.diff ? '<div class="diff">' + diffLines(f.diff) + "</div>" : "") + "</div>";
+      }).join("");
+    }
+
+    function renderValidation(r) {
+      var v = r.validation;
+      if (!v) {
+        $("validation").innerHTML = '<div class="empty">No validation: it runs after a patch is generated (needs an LLM).</div>';
+        return;
+      }
+      var label = { pass: "Ready for review", attention: "Needs attention", fail: "Failed" };
+      var test = function (name, t) {
+        return '<div class="test-row"><span class="test-check" style="color:' + (t.status === "passed" ? "var(--green)" : "var(--amber)") + '">' +
+          (t.status === "passed" ? "✓" : "!") + '</span><span class="test-name">' + name + ": " + esc(t.status) +
+          '</span><span class="test-time">' + esc(t.summary) + "</span></div>";
+      };
+      $("validation").innerHTML =
+        '<div class="test-summary"><div><div class="test-total">' + label[v.verdict] + '</div><div class="test-sub">' +
+        (v.reasons.length ? "" : "Re-scan clean and tests still pass.") + '</div></div><span class="badge ' + esc(v.verdict) + '">' + esc(v.verdict) + "</span></div>" +
+        (v.reasons.length ? '<ul class="list-plain">' + v.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+        '<div class="target-head">1. Re-scan of the patched code</div>' +
+        (v.leftovers.length ? v.leftovers.map(function (u) { return '<div class="mono-row" style="color:var(--red)">STILL USES OLD FIELD  ' + esc(u.file) + ":" + u.line + "  " + esc(u.code) + "</div>"; }).join("")
+          : '<div class="mono-row" style="color:var(--green)">ok: no code reads the old field as data any more</div>') +
+        (v.kept_names.length ? '<div class="file-note">Names kept (fine if internal, e.g. a model field; check them):</div>' +
+          v.kept_names.map(function (u) { return '<div class="mono-row">  ' + esc(u.file) + ":" + u.line + "  " + esc(u.code) + "</div>"; }).join("") : "") +
+        '<div class="target-head">2. Tests (in a temporary copy)</div>' +
+        (v.tests_after ? '<div class="test-list">' + test("before patch", v.tests_before) + test("after patch", v.tests_after) + "</div>" +
+          (v.tests_after.status !== "passed" && v.tests_after.output ? '<div class="output">' + esc(v.tests_after.output) + "</div>" : "")
+          : '<div class="file-note">Tests were not run (the checkbox was off).</div>') +
+        '<div class="target-head">3. Test files changed by the patch</div>' +
+        (v.test_file_changes.length ? v.test_file_changes.map(function (t) {
+          return '<div class="mono-row" style="color:' + (t.weakened ? "var(--red)" : "inherit") + '">' + (t.weakened ? "WEAKENED " : "ok       ") +
+            esc(t.file) + "  assertions " + t.asserts_before + " → " + t.asserts_after + ", tests " + t.tests_before + " → " + t.tests_after + "</div>";
+        }).join("") : '<div class="file-note">None.</div>');
+    }
+
+    /* ---------- patch actions ---------- */
+    $("copy-patch").addEventListener("click", function () {
+      if (!state.result || !state.result.patch) { return; }
+      navigator.clipboard.writeText(state.result.patch.diff).then(function () { toast("Diff copied"); },
+        function () { toast("Copy failed; use Download instead"); });
+    });
+    $("download-patch").addEventListener("click", function () {
+      if (!state.result || !state.result.patch) { return; }
+      var blob = new Blob([state.result.patch.diff], { type: "text/x-diff" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "apishift.patch"; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    });
+
+    /* ---------- benchmark tab ---------- */
+    function loadBenchmark() {
+      api("/api/results").then(function (runs) {
+        if (!runs.length) {
+          $("benchmark").innerHTML = '<div class="empty">No saved runs yet. Run <code>python -m apishift eval --provider gemini --out benchmarks/results/run.json</code>.</div>';
+          return;
+        }
+        $("benchmark").innerHTML = runs.map(function (run) {
+          var t = run.totals || {};
+          var row = function (name, s, cls) {
+            return s ? '<tr class="' + cls + '"><td>' + name + '</td><td class="num">' + pct(s.precision) + '</td><td class="num">' +
+              pct(s.recall) + '</td><td class="num">' + pct(s.f1) + '</td><td class="num">' + s.tp + " / " + s.fp + " / " + s.fn + "</td></tr>" : "";
+          };
+          var patch = t.patch_pass_rate ? '<div class="file-note">Patches passing validation: ' + t.patch_pass_rate[0] + " / " + t.patch_pass_rate[1] + "</div>" : "";
+          return '<div class="target-head">' + esc(run.file) + " · " + esc(run.model || "baseline only") + "</div>" +
+            '<table class="bench"><tr><th>System</th><th>Precision</th><th>Recall</th><th>F1</th><th>TP / FP / FN</th></tr>' +
+            row("Static only (Step 2a)", t.baseline, "") + row("Static + LLM", t.llm, "llm") + "</table>" + patch;
+        }).join("");
+      }).catch(function (e) { $("benchmark").innerHTML = '<div class="empty">' + esc(e.message) + "</div>"; });
+    }
+
+    /* ---------- start ---------- */
+    renderTrace({
+      diff: { label: "Compare the two API specs", state: "waiting" },
+      locate: { label: "Find candidate code (static analysis)", state: "waiting" },
+      verify: { label: "LLM judges each candidate", state: "waiting" },
+      patch: { label: "LLM proposes a patch", state: "waiting" },
+      validate: { label: "Validate the patch in a temp copy", state: "waiting" }
+    });
+    loadCases().catch(function (e) { showError("Could not reach the APIShift server: " + e.message); });
+    loadBenchmark();
+  })();
+  </script>
+</body>
+</html>

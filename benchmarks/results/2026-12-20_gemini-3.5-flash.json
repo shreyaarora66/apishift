@@ -1,0 +1,214 @@
+{
+  "model": "gemini/gemini-3.5-flash",
+  "tokens": {
+    "input": 6080,
+    "output": 1978
+  },
+  "estimated_cost_usd": null,
+  "totals": {
+    "baseline": {
+      "tp": 23,
+      "fp": 14,
+      "fn": 0,
+      "tn": 1,
+      "precision": 0.6216216216216216,
+      "recall": 1.0,
+      "f1": 0.7666666666666667,
+      "false_alarms": [
+        "src/auth/session.py:7",
+        "src/auth/session.py:12",
+        "src/billing/client.py:23",
+        "src/billing/sync.py:6",
+        "src/web/routes.py:5",
+        "src/web/routes.py:10",
+        "src/jobs/queue.py:7",
+        "src/jobs/queue.py:12",
+        "src/models/order.py:8",
+        "src/models/order.py:11",
+        "src/payments/client.py:10",
+        "src/payments/client.py:11",
+        "src/web/health.py:5",
+        "src/backup/archive.py:4"
+      ],
+      "missed_by_locator": [],
+      "wrongly_filtered": [],
+      "unlabeled": [],
+      "not_judged": []
+    },
+    "llm": {
+      "tp": 23,
+      "fp": 0,
+      "fn": 0,
+      "tn": 15,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_alarms": [],
+      "missed_by_locator": [],
+      "wrongly_filtered": [],
+      "unlabeled": [],
+      "not_judged": []
+    },
+    "patch_pass_rate": null
+  },
+  "cases": [
+    {
+      "name": "customers_rename",
+      "seconds": 38.01,
+      "baseline": {
+        "tp": 8,
+        "fp": 2,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.888888888888889,
+        "false_alarms": [
+          "src/auth/session.py:7",
+          "src/auth/session.py:12"
+        ],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "llm": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarms": [],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "patch_verdict": null,
+      "patch_reasons": [],
+      "warnings": []
+    },
+    {
+      "name": "invoices_endpoint_changes",
+      "seconds": 78.52,
+      "baseline": {
+        "tp": 3,
+        "fp": 4,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.42857142857142855,
+        "recall": 1.0,
+        "f1": 0.6,
+        "false_alarms": [
+          "src/billing/client.py:23",
+          "src/billing/sync.py:6",
+          "src/web/routes.py:5",
+          "src/web/routes.py:10"
+        ],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "llm": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarms": [],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "patch_verdict": null,
+      "patch_reasons": [],
+      "warnings": []
+    },
+    {
+      "name": "payments_status_rename",
+      "seconds": 110.1,
+      "baseline": {
+        "tp": 5,
+        "fp": 7,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.4166666666666667,
+        "recall": 1.0,
+        "f1": 0.5882352941176471,
+        "false_alarms": [
+          "src/jobs/queue.py:7",
+          "src/jobs/queue.py:12",
+          "src/models/order.py:8",
+          "src/models/order.py:11",
+          "src/payments/client.py:10",
+          "src/payments/client.py:11",
+          "src/web/health.py:5"
+        ],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "llm": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "tn": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarms": [],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "patch_verdict": null,
+      "patch_reasons": [],
+      "warnings": []
+    },
+    {
+      "name": "users_nested_zip",
+      "seconds": 84.26,
+      "baseline": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 0,
+        "tn": 1,
+        "precision": 0.875,
+        "recall": 1.0,
+        "f1": 0.9333333333333333,
+        "false_alarms": [
+          "src/backup/archive.py:4"
+        ],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "llm": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_alarms": [],
+        "missed_by_locator": [],
+        "wrongly_filtered": [],
+        "unlabeled": [],
+        "not_judged": []
+      },
+      "patch_verdict": null,
+      "patch_reasons": [],
+      "warnings": []
+    }
+  ]
+}

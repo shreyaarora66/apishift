@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info: {title: Ledgerly Billing API, version: 4.0.0}
+paths:
+  /invoices:
+    get:
+      operationId: listInvoices
+      parameters:
+        - {name: limit, in: query, required: false, schema: {type: integer}}
+        - {name: currency, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Invoice'}
+  /invoices/{invoice_id}:
+    get:
+      operationId: getInvoice
+      parameters:
+        - {name: invoice_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: One invoice
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Invoice'}
+  /invoices/{invoice_id}/void:
+    post:
+      operationId: voidInvoice
+      parameters:
+        - {name: invoice_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204': {description: Voided (replaces DELETE)}
+components:
+  schemas:
+    Invoice:
+      type: object
+      required: [id, total]
+      properties:
+        id: {type: string}
+        total: {type: integer}

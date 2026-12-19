@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d12">
+  <title>APIShift — API migration intelligence</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --surface: #11141b;
+      --surface-raised: #171b24;
+      --surface-soft: #1c212c;
+      --line: #272d39;
+      --line-soft: #202530;
+      --text: #edf0f7;
+      --muted: #8c95a6;
+      --faint: #606a7b;
+      --green: #70e1b0;
+      --green-bg: #142b25;
+      --amber: #f0bf73;
+      --amber-bg: #302719;
+      --red: #fb8e91;
+      --red-bg: #321d23;
+      --blue: #98a9ff;
+      --blue-bg: #202642;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 68% -12%, rgba(108, 126, 255, .09), transparent 35rem),
+        var(--bg);
+      color: var(--text);
+      font: 14px/1.5 var(--sans);
+      min-height: 100vh;
+    }
+
+    button { font: inherit; }
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+    }
+
+    .app-shell { min-height: 100vh; }
+    .topbar {
+      align-items: center;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      height: 66px;
+      justify-content: space-between;
+      padding: 0 42px;
+    }
+    .brand, .topbar-right, .brand-mark, .breadcrumb, .status-pill, .button,
+    .section-heading, .repo-row, .change-row, .file-row, .agent-step,
+    .metric-label, .bottom-note, .tab-list, .test-row, .evidence-link {
+      align-items: center;
+      display: flex;
+    }
+    .brand { gap: 11px; font-size: 15px; font-weight: 680; letter-spacing: -.3px; }
+    .brand-mark {
+      background: linear-gradient(145deg, #a4afff, #6578f6);
+      border-radius: 9px;
+      color: #0d1020;
+      height: 30px;
+      justify-content: center;
+      width: 30px;
+    }
+    .brand-mark svg { height: 17px; width: 17px; }
+    .brand-sub { color: var(--muted); font-weight: 450; margin-left: 2px; }
+    .topbar-right { color: var(--muted); gap: 22px; font-size: 12px; }
+    .avatar {
+      align-items: center;
+      background: #282d3b;
+      border: 1px solid #3a4152;
+      border-radius: 50%;
+      color: #c9d0ff;
+      display: flex;
+      font-size: 11px;
+      height: 29px;
+      justify-content: center;
+      width: 29px;
+    }
+
+    main { margin: 0 auto; max-width: 1320px; padding: 34px 42px 58px; }
+    .breadcrumb { color: var(--muted); font-size: 12px; gap: 9px; margin-bottom: 25px; }
+    .breadcrumb strong { color: #c7ccda; font-weight: 550; }
+    .slash { color: #454d5c; }
+    .page-heading {
+      align-items: flex-end;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 25px;
+    }
+    .eyebrow {
+      color: #9da8ff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.35px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    h1 { font-size: 28px; letter-spacing: -.9px; line-height: 1.2; margin: 0; }
+    .subtitle { color: var(--muted); margin: 8px 0 0; }
+    .button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+      gap: 8px;
+      justify-content: center;
+      min-height: 38px;
+      padding: 0 14px;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button-primary {
+      background: #dce1ff;
+      border-color: #dce1ff;
+      color: #171a2a;
+      font-weight: 650;
+    }
+    .button-primary:hover { background: #eef0ff; }
+    .button-secondary { background: #171b24; color: #dce0ea; }
+    .button-secondary:hover { background: #202632; border-color: #3a4352; }
+    .button svg { height: 15px; width: 15px; }
+    .button:disabled { cursor: wait; opacity: .75; transform: none; }
+
+    .demo-banner {
+      align-items: center;
+      background: rgba(240, 191, 115, .055);
+      border: 1px solid rgba(240, 191, 115, .19);
+      border-radius: 9px;
+      color: #c5b28e;
+      display: flex;
+      font-size: 12px;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding: 10px 13px;
+    }
+    .demo-banner strong { color: #e6c891; font-weight: 630; }
+    .demo-dot { background: var(--amber); border-radius: 50%; flex: 0 0 6px; height: 6px; }
+    .demo-banner .banner-spacer { flex: 1; }
+    .fixture-label { color: #a8946c; font: 10px var(--mono); white-space: nowrap; }
+
+    .metrics {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 19px;
+    }
+    .metric-card {
+      background: linear-gradient(145deg, rgba(22, 26, 35, .97), rgba(17, 20, 27, .97));
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      min-height: 88px;
+      padding: 14px 16px;
+    }
+    .metric-label { color: var(--muted); font-size: 11px; gap: 7px; }
+    .metric-icon { color: #8995a8; height: 14px; width: 14px; }
+    .metric-value { font-size: 21px; font-weight: 640; letter-spacing: -.5px; margin-top: 6px; }
+    .metric-foot { color: var(--faint); font-size: 10px; margin-left: 7px; }
+    .metric-value-row { align-items: baseline; display: flex; }
+
+    .workspace {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 700px;
+      overflow: hidden;
+    }
+    .sidebar {
+      background: rgba(16, 19, 26, .82);
+      border-right: 1px solid var(--line);
+      padding: 18px 14px;
+    }
+    .sidebar-title {
+      color: #7f899a;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      margin: 0 0 12px 8px;
+      text-transform: uppercase;
+    }
+    .repo-row {
+      background: #1b202a;
+      border: 1px solid #2c3340;
+      border-radius: 8px;
+      gap: 10px;
+      margin-bottom: 22px;
+      padding: 10px;
+    }
+    .repo-icon {
+      align-items: center;
+      background: #262d3a;
+      border-radius: 6px;
+      color: #c2caff;
+      display: flex;
+      height: 29px;
+      justify-content: center;
+      width: 29px;
+    }
+    .repo-icon svg { height: 15px; width: 15px; }
+    .repo-name { font-size: 12px; font-weight: 590; }
+    .repo-branch { color: var(--muted); font: 10px var(--mono); margin-top: 2px; }
+    .repo-chevron { color: #6f7888; margin-left: auto; }
+    .change-list { display: grid; gap: 5px; }
+    .change-row {
+      border-radius: 7px;
+      color: #acb4c3;
+      cursor: pointer;
+      gap: 9px;
+      min-height: 39px;
+      padding: 0 9px;
+    }
+    .change-row:hover { background: #171c25; }
+    .change-row.active { background: #20243a; color: #e1e4ff; }
+    .change-symbol { color: #b6a4ff; font: 12px var(--mono); width: 14px; }
+    .change-count {
+      background: #30283b;
+      border-radius: 10px;
+      color: #d3b6ff;
+      font: 10px var(--mono);
+      margin-left: auto;
+      padding: 2px 6px;
+    }
+    .sidebar-divider { border-top: 1px solid var(--line-soft); margin: 20px 2px; }
+    .file-list { display: grid; gap: 2px; }
+    .file-row {
+      border-radius: 6px;
+      color: #8993a4;
+      font: 10px var(--mono);
+      gap: 8px;
+      min-height: 28px;
+      overflow: hidden;
+      padding: 0 8px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .file-row svg { color: #818ca3; flex: 0 0 13px; height: 13px; width: 13px; }
+    .file-row.changed { color: #c3c9d5; }
+    .file-row.changed svg { color: var(--amber); }
+    .side-footer {
+      border-top: 1px solid var(--line-soft);
+      color: #758092;
+      font-size: 10px;
+      line-height: 1.6;
+      margin-top: 24px;
+      padding: 13px 7px 0;
+    }
+    .side-footer strong { color: #b2bac9; font-weight: 550; }
+
+    .main-panel { min-width: 0; }
+    .panel-top {
+      align-items: center;
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      justify-content: space-between;
+      min-height: 56px;
+      padding: 0 21px;
+    }
+    .panel-title { color: #e0e4ee; font-size: 12px; font-weight: 600; }
+    .status-pill {
+      background: var(--green-bg);
+      border: 1px solid rgba(112, 225, 176, .15);
+      border-radius: 20px;
+      color: var(--green);
+      font-size: 10px;
+      gap: 6px;
+      padding: 4px 8px;
+    }
+    .status-pill .dot { background: currentColor; border-radius: 50%; height: 5px; width: 5px; }
+    .tab-list { border-bottom: 1px solid var(--line-soft); gap: 22px; padding: 0 21px; }
+    .tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: #8791a1;
+      cursor: pointer;
+      font-size: 11px;
+      margin-bottom: -1px;
+      padding: 13px 1px 11px;
+    }
+    .tab:hover { color: #c8ceda; }
+    .tab.active { border-bottom-color: #9da8ff; color: #dce1ff; }
+    .tab-count {
+      background: #282e3a;
+      border-radius: 8px;
+      color: #b5bdcc;
+      font-size: 9px;
+      margin-left: 5px;
+      padding: 1px 5px;
+    }
+    .view { display: none; padding: 20px 21px 23px; }
+    .view.active { display: block; }
+    .section-heading { justify-content: space-between; margin-bottom: 13px; }
+    .section-heading h2 { font-size: 12px; font-weight: 620; margin: 0; }
+    .section-heading p { color: var(--muted); font-size: 10px; margin: 4px 0 0; }
+    .small-link { background: transparent; border: 0; color: #aab4ff; cursor: pointer; font-size: 10px; padding: 4px 0; }
+
+    .summary-card {
+      background: linear-gradient(110deg, rgba(30, 35, 54, .74), rgba(22, 27, 38, .77));
+      border: 1px solid #30364a;
+      border-radius: 9px;
+      margin-bottom: 17px;
+      padding: 14px 15px;
+    }
+    .summary-top { align-items: flex-start; display: flex; gap: 11px; }
+    .summary-icon {
+      align-items: center;
+      background: var(--blue-bg);
+      border: 1px solid #343d69;
+      border-radius: 7px;
+      color: #b4beff;
+      display: flex;
+      flex: 0 0 30px;
+      height: 30px;
+      justify-content: center;
+    }
+    .summary-icon svg { height: 15px; width: 15px; }
+    .summary-text { color: #d5d9e7; font-size: 12px; line-height: 1.6; }
+    .summary-text strong { color: #f0f1f8; font-weight: 620; }
+    .summary-text code, .code-inline {
+      background: rgba(9, 12, 18, .52);
+      border: 1px solid rgba(114, 125, 154, .14);
+      border-radius: 4px;
+      color: #d8c6ff;
+      font: 10px var(--mono);
+      padding: 2px 5px;
+    }
+    .summary-meta {
+      border-top: 1px solid rgba(110, 122, 153, .14);
+      color: #8791a6;
+      display: flex;
+      font-size: 10px;
+      gap: 17px;
+      margin-top: 12px;
+      padding-top: 10px;
+    }
+    .confidence { color: var(--green); }
+    .confidence::before { content: "●"; font-size: 7px; margin-right: 5px; vertical-align: 1px; }
+
+    .impact-list { border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
+    .impact-header, .impact-item {
+      align-items: center;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 108px 90px;
+      gap: 8px;
+    }
+    .impact-header {
+      background: #151922;
+      color: #748093;
+      font-size: 9px;
+      letter-spacing: .45px;
+      min-height: 32px;
+      padding: 0 12px;
+      text-transform: uppercase;
+    }
+    .impact-item {
+      border-top: 1px solid var(--line-soft);
+      min-height: 47px;
+      padding: 0 12px;
+    }
+    .impact-path { color: #c6ccda; font: 10px var(--mono); }
+    .impact-path .path-folder { color: #727d90; }
+    .impact-type {
+      background: #292438;
+      border-radius: 4px;
+      color: #cbb8fb;
+      display: inline-block;
+      font-size: 9px;
+      padding: 3px 6px;
+      width: fit-content;
+    }
+    .impact-type.test { background: #183027; color: #8de1b6; }
+    .impact-severity { color: var(--red); font-size: 9px; }
+    .impact-severity.medium { color: var(--amber); }
+    .evidence-card {
+      background: rgba(17, 21, 29, .75);
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      margin-top: 14px;
+      padding: 12px 13px;
+    }
+    .evidence-title { color: #aeb7c6; font-size: 10px; font-weight: 600; margin-bottom: 8px; }
+    .evidence-link { color: #a7b2c4; font: 10px var(--mono); gap: 7px; line-height: 1.8; }
+    .evidence-link svg { color: #8f9cff; height: 12px; width: 12px; }
+    .evidence-note { color: #707b8e; font: 9px var(--mono); margin-left: auto; }
+    .bottom-note { color: #727d8f; font-size: 9px; gap: 7px; margin-top: 12px; }
+    .bottom-note svg { color: #9ba6bc; height: 12px; width: 12px; }
+
+    .patch-banner {
+      align-items: center;
+      background: rgba(112, 225, 176, .055);
+      border: 1px solid rgba(112, 225, 176, .16);
+      border-radius: 8px;
+      color: #a9cab9;
+      display: flex;
+      font-size: 10px;
+      gap: 8px;
+      margin-bottom: 13px;
+      padding: 9px 11px;
+    }
+    .patch-banner svg { color: var(--green); height: 13px; width: 13px; }
+    .patch-file {
+      background: #141820;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .patch-file-head {
+      align-items: center;
+      background: #171b24;
+      border-bottom: 1px solid var(--line-soft);
+      color: #b8c0ce;
+      display: flex;
+      font: 10px var(--mono);
+      justify-content: space-between;
+      padding: 9px 12px;
+    }
+    .patch-file-head span:last-child { color: #768194; font: 9px var(--sans); }
+    .diff { font: 10px/1.9 var(--mono); overflow-x: auto; padding: 9px 0; }
+    .diff-line { display: flex; min-width: 470px; padding: 0 12px; white-space: pre; }
+    .diff-line .line-no { color: #657084; flex: 0 0 35px; user-select: none; }
+    .diff-line.removed { background: rgba(251, 142, 145, .09); color: #f5a1a5; }
+    .diff-line.added { background: rgba(112, 225, 176, .09); color: #8be1b1; }
+    .diff-line.context { color: #9da6b6; }
+    .patch-actions { display: flex; gap: 9px; margin-top: 15px; }
+    .patch-disclaimer { color: #747e8f; font-size: 9px; margin-top: 10px; }
+
+    .test-summary {
+      align-items: center;
+      background: #151a22;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 11px;
+      padding: 12px 13px;
+    }
+    .test-total { color: #e0e5ef; font-size: 12px; font-weight: 620; }
+    .test-sub { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .pass-count { color: var(--green); font: 12px var(--mono); }
+    .test-list { border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
+    .test-row { border-bottom: 1px solid var(--line-soft); gap: 9px; min-height: 42px; padding: 0 12px; }
+    .test-row:last-child { border-bottom: 0; }
+    .test-check { color: var(--green); font-size: 12px; }
+    .test-name { color: #bec6d3; font: 10px var(--mono); }
+    .test-time { color: #717c8c; font: 9px var(--mono); margin-left: auto; }
+    .test-runner { color: #717c8c; font-size: 9px; margin-top: 11px; }
+
+    .agent-trace {
+      background: #11151c;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      margin-top: 16px;
+      overflow: hidden;
+    }
+    .trace-head {
+      align-items: center;
+      background: #151922;
+      border-bottom: 1px solid var(--line-soft);
+      color: #9fa9ba;
+      display: flex;
+      font-size: 10px;
+      justify-content: space-between;
+      padding: 10px 12px;
+    }
+    .trace-head span:last-child { color: #6f7a8c; font: 9px var(--mono); }
+    .trace-body { padding: 5px 12px 8px; }
+    .agent-step { color: #929cad; font-size: 10px; gap: 9px; min-height: 29px; }
+    .step-icon { color: var(--green); font-size: 10px; width: 12px; }
+    .agent-step.pending { color: #637083; }
+    .agent-step.pending .step-icon { color: #637083; }
+    .step-time { color: #667183; font: 9px var(--mono); margin-left: auto; }
+    .thinking { animation: pulse 1.1s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .4; } }
+
+    .toast {
+      background: #202a27;
+      border: 1px solid rgba(112, 225, 176, .28);
+      border-radius: 8px;
+      bottom: 22px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, .35);
+      color: #c0e8d2;
+      font-size: 12px;
+      opacity: 0;
+      padding: 11px 15px;
+      pointer-events: none;
+      position: fixed;
+      right: 24px;
+      transform: translateY(8px);
+      transition: all .2s ease;
+      z-index: 3;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      main { padding-left: 22px; padding-right: 22px; }
+      .topbar { padding: 0 22px; }
+      .workspace { grid-template-columns: 220px minmax(0, 1fr); }
+      .impact-header, .impact-item { grid-template-columns: minmax(0, 1fr) 88px 72px; }
+    }
+    @media (max-width: 680px) {
+      .topbar { height: 58px; padding: 0 16px; }
+      .topbar-right { gap: 11px; }
+      .topbar-right > span { display: none; }
+      main { padding: 23px 13px 35px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 16px; }
+      h1 { font-size: 25px; }
+      .page-heading > .button { width: 100%; }
+      .demo-banner { align-items: flex-start; }
+      .fixture-label { display: none; }
+      .metrics { gap: 8px; grid-template-columns: repeat(2, 1fr); }
+      .metric-card { min-height: 79px; padding: 11px 12px; }
+      .metric-value { font-size: 19px; }
+      .workspace { display: block; min-height: 0; }
+      .sidebar { border-bottom: 1px solid var(--line); border-right: 0; padding: 12px; }
+      .sidebar-title, .sidebar-divider, .file-list, .side-footer { display: none; }
+      .repo-row { margin-bottom: 0; }
+      .change-list { display: none; }
+      .panel-top { padding: 0 13px; }
+      .tab-list { gap: 17px; padding: 0 13px; }
+      .view { padding: 15px 13px 18px; }
+      .impact-header, .impact-item { grid-template-columns: minmax(0, 1fr) 76px; }
+      .impact-header > :last-child, .impact-item > :last-child { display: none; }
+      .summary-meta { flex-wrap: wrap; gap: 8px 13px; }
+      .evidence-note { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10M7 17h10M14 4l3 3-3 3M10 14l-3 3 3 3"/></svg>
+        </span>
+        APIShift <span class="brand-sub">/ migration intelligence</span>
+      </div>
+      <div class="topbar-right">
+        <span>Workspace: <strong style="color:#c7cedb;font-weight:550">acme-platform</strong></span>
+        <span class="avatar" aria-label="User: Sam R">SR</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="breadcrumb"><span>Projects</span><span class="slash">/</span><span>acme-platform</span><span class="slash">/</span><strong>Migration review</strong></div>
+      <section class="page-heading" aria-labelledby="page-title">
+        <div>
+          <div class="eyebrow">Contract change analysis</div>
+          <h1 id="page-title">Review API migration</h1>
+          <p class="subtitle">Understand the blast radius before your next release.</p>
+        </div>
+        <button class="button button-primary" id="analyze-button" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12"/><circle cx="12" cy="12" r="4"/></svg>
+          <span id="analyze-label">Run analysis</span>
+        </button>
+      </section>
+
+      <div class="demo-banner" role="note">
+        <span class="demo-dot" aria-hidden="true"></span>
+        <span><strong>Interactive concept demo.</strong> Results use a seeded fixture; no real model, repository, or tests are connected.</span>
+        <span class="banner-spacer"></span>
+        <span class="fixture-label">FIXTURE: customer_id rename</span>
+      </div>
+
+      <section class="metrics" aria-label="Analysis summary">
+        <article class="metric-card">
+          <div class="metric-label"><svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg>Breaking changes</div>
+          <div class="metric-value-row"><span class="metric-value">1</span><span class="metric-foot">in v2.4.0</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label"><svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Analysis time</div>
+          <div class="metric-value-row"><span class="metric-value">4.2s</span><span class="metric-foot">fixture replay</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label"><svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg>Impacted files</div>
+          <div class="metric-value-row"><span class="metric-value">4</span><span class="metric-foot">across 2 packages</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-label"><svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>Confidence</div>
+          <div class="metric-value-row"><span class="metric-value">94%</span><span class="metric-foot">evidence-backed</span></div>
+        </article>
+      </section>
+
+      <section class="workspace" aria-label="Migration analysis workspace">
+        <aside class="sidebar" aria-label="Repository and changed files">
+          <div class="sidebar-title">Repository</div>
+          <div class="repo-row">
+            <span class="repo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6S17.5 1.2 14 3a13.2 13.2 0 0 0-7 0C3.5 1.2 2.3 1.5 2.3 1.5a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 .8 8.7c0 5.2 3.1 6.4 6.1 6.7A3.4 3.4 0 0 0 6 18.1V22"/></svg></span>
+            <div><div class="repo-name">acme-platform</div><div class="repo-branch">main · 8b19f2a</div></div>
+            <span class="repo-chevron" aria-hidden="true">⌄</span>
+          </div>
+          <div class="sidebar-title">Contract changes</div>
+          <div class="change-list">
+            <div class="change-row active"><span class="change-symbol">Δ</span><span>Field renamed</span><span class="change-count">1</span></div>
+            <div class="change-row"><span class="change-symbol" style="color:#e5ad76">!</span><span>Required fields</span><span class="change-count" style="background:#352a20;color:#e8c18c">0</span></div>
+            <div class="change-row"><span class="change-symbol" style="color:#84d7aa">+</span><span>Added endpoints</span><span class="change-count" style="background:#1b3027;color:#9be0b8">2</span></div>
+          </div>
+          <div class="sidebar-divider"></div>
+          <div class="sidebar-title">Affected code</div>
+          <div class="file-list">
+            <div class="file-row changed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></svg>src/handlers/customer.py</div>
+            <div class="file-row changed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></svg>src/models/customer.py</div>
+            <div class="file-row changed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></svg>tests/test_customer_api.py</div>
+            <div class="file-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></svg>openapi/v2.yaml</div>
+          </div>
+          <div class="side-footer"><strong>Branch comparison</strong><br>openapi/v2.yaml → v2.4.0<br>Last indexed just now</div>
+        </aside>
+
+        <div class="main-panel">
+          <div class="panel-top">
+            <span class="panel-title">Migration report</span>
+            <span class="status-pill" id="analysis-status"><span class="dot"></span><span id="status-label">Analysis complete</span></span>
+          </div>
+          <nav class="tab-list" aria-label="Analysis views" role="tablist">
+            <button class="tab active" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="view-overview" data-tab="overview">Overview</button>
+            <button class="tab" id="tab-patch" type="button" role="tab" aria-selected="false" aria-controls="view-patch" data-tab="patch">Suggested patch <span class="tab-count">1</span></button>
+            <button class="tab" id="tab-tests" type="button" role="tab" aria-selected="false" aria-controls="view-tests" data-tab="tests">Test results <span class="tab-count">4</span></button>
+          </nav>
+
+          <section class="view active" id="view-overview" role="tabpanel" aria-labelledby="tab-overview" data-view="overview">
+            <div class="section-heading">
+              <div><h2>Root cause</h2><p>Why this change matters to your codebase</p></div>
+              <button class="small-link" type="button" data-open-tab="patch">Review suggested fix <span aria-hidden="true">↗</span></button>
+            </div>
+            <article class="summary-card">
+              <div class="summary-top">
+                <span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg></span>
+                <div class="summary-text"><strong>Breaking change: <code>user_id</code> was renamed to <code>customer_id</code>.</strong> The v2.4.0 response schema removes <code>user_id</code>. The customer handler still reads that field, so requests will return a missing identifier after the upgrade. The model and one API test also reference the old name.</div>
+              </div>
+              <div class="summary-meta"><span class="confidence">94% confidence</span><span>3 code references matched</span><span>2 contract versions compared</span></div>
+            </article>
+
+            <div class="section-heading">
+              <div><h2>Impact map</h2><p>Code references connected to the changed contract field</p></div>
+              <span style="color:#758093;font:9px var(--mono)">3 references found</span>
+            </div>
+            <div class="impact-list">
+              <div class="impact-header"><span>File / symbol</span><span>Relationship</span><span>Risk</span></div>
+              <div class="impact-item"><span class="impact-path"><span class="path-folder">src/handlers/</span>customer.py · get_customer()</span><span class="impact-type">Reads field</span><span class="impact-severity">High</span></div>
+              <div class="impact-item"><span class="impact-path"><span class="path-folder">src/models/</span>customer.py · Customer</span><span class="impact-type medium">Model field</span><span class="impact-severity medium">Medium</span></div>
+              <div class="impact-item"><span class="impact-path"><span class="path-folder">tests/</span>test_customer_api.py</span><span class="impact-type test">Assertion</span><span class="impact-severity medium">Medium</span></div>
+            </div>
+
+            <article class="evidence-card">
+              <div class="evidence-title">Evidence used</div>
+              <div class="evidence-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h6"/></svg><span>openapi/v2.yaml · Customer.id property</span><span class="evidence-note">renamed in v2.4.0</span></div>
+              <div class="evidence-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h6"/></svg><span>src/handlers/customer.py · line 42</span><span class="evidence-note">reads user_id</span></div>
+              <div class="evidence-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h6"/></svg><span>tests/test_customer_api.py · test_get_customer()</span><span class="evidence-note">asserts user_id</span></div>
+            </article>
+            <div class="bottom-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>Findings are linked to source evidence. Review proposed changes before applying them.</div>
+
+            <section class="agent-trace" aria-label="Agent investigation trace">
+              <div class="trace-head"><span>Investigation trace</span><span id="trace-duration">4 tool calls · 4.2s</span></div>
+              <div class="trace-body" id="trace-body">
+                <div class="agent-step"><span class="step-icon">✓</span><span>Compared OpenAPI schemas: v2.3.0 → v2.4.0</span><span class="step-time">0.3s</span></div>
+                <div class="agent-step"><span class="step-icon">✓</span><span>Indexed repository symbols and contract references</span><span class="step-time">1.1s</span></div>
+                <div class="agent-step"><span class="step-icon">✓</span><span>Traced changed field to 3 call sites</span><span class="step-time">1.8s</span></div>
+                <div class="agent-step"><span class="step-icon">✓</span><span>Validated findings against fixture test suite</span><span class="step-time">1.0s</span></div>
+              </div>
+            </section>
+          </section>
+
+          <section class="view" id="view-patch" role="tabpanel" aria-labelledby="tab-patch" data-view="patch" hidden>
+            <div class="section-heading">
+              <div><h2>Suggested migration patch</h2><p>Generated from the schema change and impacted symbols</p></div>
+              <span style="color:#8e9aff;font:9px var(--mono)">3 files · +5 −5</span>
+            </div>
+            <div class="patch-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>Patch is a preview only. Nothing has been applied to a repository.</div>
+            <div class="patch-file">
+              <div class="patch-file-head"><span>src/handlers/customer.py</span><span>1 hunk</span></div>
+              <div class="diff" aria-label="Code diff">
+                <div class="diff-line context"><span class="line-no">40</span><span>def get_customer(response: dict) -&gt; Customer:</span></div>
+                <div class="diff-line context"><span class="line-no">41</span><span>    """Build customer model from API response."""</span></div>
+                <div class="diff-line removed"><span class="line-no">42</span><span>-   customer_id = response["user_id"]</span></div>
+                <div class="diff-line added"><span class="line-no">42</span><span>+   customer_id = response["customer_id"]</span></div>
+                <div class="diff-line context"><span class="line-no">43</span><span>    return Customer(id=customer_id, ...)</span></div>
+              </div>
+            </div>
+            <div class="patch-file">
+              <div class="patch-file-head"><span>src/models/customer.py</span><span>1 hunk</span></div>
+              <div class="diff">
+                <div class="diff-line removed"><span class="line-no">18</span><span>-   user_id: str</span></div>
+                <div class="diff-line added"><span class="line-no">18</span><span>+   customer_id: str</span></div>
+              </div>
+            </div>
+            <div class="patch-file">
+              <div class="patch-file-head"><span>tests/test_customer_api.py</span><span>1 hunk</span></div>
+              <div class="diff">
+                <div class="diff-line removed"><span class="line-no">31</span><span>-   assert body["user_id"] == "cus_123"</span></div>
+                <div class="diff-line added"><span class="line-no">31</span><span>+   assert body["customer_id"] == "cus_123"</span></div>
+              </div>
+            </div>
+            <div class="patch-actions">
+              <button class="button button-primary" id="run-tests-button" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 5 12 7-12 7V5Z"/></svg>Run fixture tests</button>
+              <button class="button button-secondary" type="button" id="copy-patch-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copy diff</button>
+            </div>
+            <div class="patch-disclaimer">Demo only: fixture tests are simulated; no code is executed or changed.</div>
+          </section>
+
+          <section class="view" id="view-tests" role="tabpanel" aria-labelledby="tab-tests" data-view="tests" hidden>
+            <div class="section-heading">
+              <div><h2>Validation results</h2><p>Fixture suite checks the migration patch shape</p></div>
+              <button class="small-link" type="button" data-open-tab="patch">View patch <span aria-hidden="true">↗</span></button>
+            </div>
+            <div class="test-summary">
+              <div><div class="test-total">Migration checks</div><div class="test-sub" id="test-summary-sub">Seeded demo result · not an actual test run</div></div>
+              <div class="pass-count" id="test-pass-count">4 / 4 passed</div>
+            </div>
+            <div class="test-list" id="test-list">
+              <div class="test-row"><span class="test-check">✓</span><span class="test-name">schema_field_rename_detected</span><span class="test-time">12ms</span></div>
+              <div class="test-row"><span class="test-check">✓</span><span class="test-name">handler_reference_updated</span><span class="test-time">8ms</span></div>
+              <div class="test-row"><span class="test-check">✓</span><span class="test-name">model_field_matches_contract</span><span class="test-time">6ms</span></div>
+              <div class="test-row"><span class="test-check">✓</span><span class="test-name">response_assertion_updated</span><span class="test-time">9ms</span></div>
+            </div>
+            <div class="test-runner">Runner: seeded fixture · Python / pytest-style checks · no code executed</div>
+            <div class="agent-trace">
+              <div class="trace-head"><span>What validation means</span><span>demo fixture</span></div>
+              <div class="trace-body">
+                <div class="agent-step"><span class="step-icon">i</span><span>Checks expected migration outcomes against the sample change.</span></div>
+                <div class="agent-step"><span class="step-icon">i</span><span>A real version would run tests in an isolated environment and report actual output.</span></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
+      var views = Array.prototype.slice.call(document.querySelectorAll("[data-view]"));
+      var toastTimer;
+
+      function showTab(name) {
+        tabs.forEach(function (tab) {
+          var selected = tab.getAttribute("data-tab") === name;
+          tab.classList.toggle("active", selected);
+          tab.setAttribute("aria-selected", selected ? "true" : "false");
+        });
+        views.forEach(function (view) {
+          var selected = view.getAttribute("data-view") === name;
+          view.classList.toggle("active", selected);
+          view.hidden = !selected;
+        });
+      }
+
+      function toast(message) {
+        var element = document.getElementById("toast");
+        element.textContent = message;
+        element.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          element.classList.remove("show");
+        }, 2600);
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          showTab(tab.getAttribute("data-tab"));
+        });
+      });
+
+      document.querySelectorAll("[data-open-tab]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          showTab(button.getAttribute("data-open-tab"));
+        });
+      });
+
+      document.getElementById("analyze-button").addEventListener("click", function () {
+        var button = this;
+        var label = document.getElementById("analyze-label");
+        var status = document.getElementById("status-label");
+        var statusPill = document.getElementById("analysis-status");
+        var trace = document.getElementById("trace-body");
+        var steps = [
+          "Comparing OpenAPI schemas",
+          "Indexing repository symbols",
+          "Tracing contract references",
+          "Validating fixture findings"
+        ];
+        var current = 0;
+        button.disabled = true;
+        label.textContent = "Analyzing…";
+        status.textContent = "Investigating";
+        statusPill.style.color = "var(--amber)";
+        statusPill.style.background = "var(--amber-bg)";
+        trace.innerHTML = "";
+
+        function advance() {
+          if (current > 0) {
+            var previous = trace.lastElementChild;
+            previous.classList.remove("pending");
+            previous.querySelector(".step-icon").textContent = "✓";
+            previous.querySelector(".step-time").textContent = (0.7 + current * 0.3).toFixed(1) + "s";
+          }
+          if (current < steps.length) {
+            var row = document.createElement("div");
+            row.className = "agent-step pending";
+            row.innerHTML = '<span class="step-icon thinking">◌</span><span></span><span class="step-time">running</span>';
+            row.children[1].textContent = steps[current];
+            trace.appendChild(row);
+            current += 1;
+            window.setTimeout(advance, 650);
+            return;
+          }
+          status.textContent = "Analysis complete";
+          statusPill.style.color = "";
+          statusPill.style.background = "";
+          document.getElementById("trace-duration").textContent = "4 tool calls · 4.2s";
+          label.textContent = "Run again";
+          button.disabled = false;
+          toast("Analysis complete — 3 impacted references found.");
+        }
+        advance();
+      });
+
+      document.getElementById("run-tests-button").addEventListener("click", function () {
+        var button = this;
+        var original = button.innerHTML;
+        button.disabled = true;
+        button.textContent = "Running fixture checks…";
+        window.setTimeout(function () {
+          button.innerHTML = original;
+          button.disabled = false;
+          document.getElementById("test-summary-sub").textContent = "Fixture replay completed · no code executed";
+          document.getElementById("test-pass-count").textContent = "4 / 4 passed";
+          toast("Fixture checks passed — this is not a real test run.");
+          showTab("tests");
+        }, 1100);
+      });
+
+      document.getElementById("copy-patch-button").addEventListener("click", function () {
+        var patch = [
+          "--- a/src/handlers/customer.py",
+          "-    customer_id = response[\"user_id\"]",
+          "+    customer_id = response[\"customer_id\"]",
+          "--- a/src/models/customer.py",
+          "-    user_id: str",
+          "+    customer_id: str",
+          "--- a/tests/test_customer_api.py",
+          "-    assert body[\"user_id\"] == \"cus_123\"",
+          "+    assert body[\"customer_id\"] == \"cus_123\""
+        ].join("\n");
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(patch).then(function () {
+            toast("Demo diff copied to clipboard.");
+          }).catch(function () {
+            toast("Clipboard unavailable in this browser context.");
+          });
+        } else {
+          toast("Clipboard is unavailable for this local-file demo.");
+        }
+      });
+    }());
+  </script>
+</body>
+</html>

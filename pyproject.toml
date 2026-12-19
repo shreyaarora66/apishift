@@ -1,0 +1,14 @@
+[project]
+name = "apishift"
+version = "0.1.0"
+description = "AI-powered API migration assistant"
+requires-python = ">=3.11"
+dependencies = ["pyyaml>=6", "anthropic>=2.18"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+# Lets tests `import apishift` without installing the package first.
+pythonpath = ["."]
+testpaths = ["tests"]

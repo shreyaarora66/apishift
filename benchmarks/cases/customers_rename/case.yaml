@@ -1,0 +1,31 @@
+# Benchmark case: the answer key for one API migration.
+#
+# Paths are relative to this file. Lines are "file:line" in the repo.
+#   affected:  a perfect tool flags these (they really use the API's field)
+#   unrelated: a perfect tool does NOT flag these (same name, different meaning)
+# Every line the locator finds must appear in one of the two lists, otherwise
+# the evaluation warns that the answer key is incomplete.
+
+name: customers_rename
+description: >
+  Acme Customers API 2.3.0 -> 2.4.0 renames user_id to customer_id.
+  Traps: a field read through a constant (reports/export.py), and an
+  unrelated login system that also has a user_id (auth/session.py).
+
+old_spec: ../../../examples/specs/customers_v2.3.0.yaml
+new_spec: ../../../examples/specs/customers_v2.4.0.yaml
+repo: ../../../examples/sample_repo
+
+affected:
+  - src/handlers/customer.py:8       # Customer(user_id=response["user_id"], ...)
+  - src/handlers/customer.py:12      # c.get("user_id")
+  - src/models/customer.py:6         # model field mirrors the API's Customer
+  - src/models/customer.py:10        # display() uses that field
+  - src/reports/export.py:1          # ID_FIELD = "user_id"
+  - src/reports/export.py:5          # customer[ID_FIELD]  (hidden use)
+  - tests/test_customer_api.py:2     # fixture in the API's shape
+  - tests/test_customer_api.py:3     # assertion on the API field
+
+unrelated:
+  - src/auth/session.py:7            # Session.user_id: our own admin login
+  - src/auth/session.py:12           # session.user_id in is_admin()

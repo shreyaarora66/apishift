@@ -1,0 +1,24 @@
+# Benchmark case (see customers_rename/case.yaml for the format).
+name: invoices_endpoint_changes
+description: >
+  Ledgerly Billing API 3.1.0 -> 4.0.0: the `currency` query parameter on
+  GET /invoices becomes required, and DELETE /invoices/{invoice_id} is removed
+  (replaced by POST .../void). These are request-side changes, so the locator
+  searches for URLs. Traps: a GET to the same URL as the removed DELETE (the
+  locator doesn't check the HTTP method), OUR OWN portal routes with the same
+  paths, and a call that already sends `currency` (so it is not broken).
+
+old_spec: specs/v1.yaml
+new_spec: specs/v2.yaml
+repo: repo
+
+affected:
+  - src/billing/client.py:19         # list_invoices: GET /invoices without currency
+  - src/billing/client.py:27         # delete_invoice: calls the removed DELETE endpoint
+  - tests/test_client.py:8           # test asserts the removed DELETE call
+
+unrelated:
+  - src/billing/client.py:23         # get_invoice: GET on the same path, still exists
+  - src/billing/sync.py:6            # already sends currency, so it keeps working
+  - src/web/routes.py:5              # OUR route "/invoices", we serve it
+  - src/web/routes.py:10             # OUR route "/invoices/<invoice_id>"

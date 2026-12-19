@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info: {title: Paylane Payments API, version: 1.0.0}
+paths:
+  /payments:
+    get:
+      operationId: listPayments
+      responses:
+        '200':
+          description: Payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Payment'}
+  /payments/{payment_id}:
+    get:
+      operationId: getPayment
+      parameters:
+        - {name: payment_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: One payment
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+components:
+  schemas:
+    Payment:
+      type: object
+      required: [id, amount, status]
+      properties:
+        id: {type: string}
+        amount: {type: integer}
+        status: {type: string}

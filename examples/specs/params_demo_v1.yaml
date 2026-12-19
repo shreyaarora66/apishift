@@ -1,0 +1,24 @@
+# Demo for learning: one parameter per "case" in _diff_parameters.
+# Compare with params_demo_v2.yaml.
+openapi: 3.0.3
+info:
+  title: Params demo
+  version: v1
+paths:
+  /orders:
+    get:
+      parameters:
+        - { name: sort,   in: query,  required: false, schema: { type: string } }   # Case 1: will be REMOVED
+        #                                                                          # Case 2a: `search` will be ADDED (optional)
+        #                                                                          # Case 2b: `region` will be ADDED (required)
+        - { name: limit,  in: query,  required: false, schema: { type: integer } }  # Case 3a: optional -> required
+        - { name: page,   in: query,  required: false, schema: { type: integer } }  # Case 3b: type integer -> string
+        - { name: X-Trace-Id, in: header, required: true, schema: { type: string } } # Case 3c: required -> optional
+      responses:
+        '200': { description: ok }
+  /orders/{id}:
+    get:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }         # Case 4: placeholder renamed
+      responses:
+        '200': { description: ok }

@@ -1,0 +1,22 @@
+# Demo for learning: see params_demo_v1.yaml for what each line tests.
+openapi: 3.0.3
+info:
+  title: Params demo
+  version: v2
+paths:
+  /orders:
+    get:
+      parameters:
+        - { name: search, in: query,  required: false, schema: { type: string } }   # Case 2a: added, optional
+        - { name: region, in: query,  required: true,  schema: { type: string } }   # Case 2b: added, required
+        - { name: limit,  in: query,  required: true,  schema: { type: integer } }  # Case 3a: now required
+        - { name: page,   in: query,  required: false, schema: { type: string } }   # Case 3b: now a string
+        - { name: X-Trace-Id, in: header, required: false, schema: { type: string } } # Case 3c: now optional
+      responses:
+        '200': { description: ok }
+  /orders/{order_id}:
+    get:
+      parameters:
+        - { name: order_id, in: path, required: true, schema: { type: string } }   # Case 4: same URL, new label
+      responses:
+        '200': { description: ok }

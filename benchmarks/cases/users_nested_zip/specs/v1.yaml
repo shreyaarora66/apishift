@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info: {title: Shiply Users API, version: 1.4.0}
+paths:
+  /users/{user_id}:
+    get:
+      operationId: getUser
+      parameters:
+        - {name: user_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: One user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+components:
+  schemas:
+    User:
+      type: object
+      required: [id, name, address]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        address: {$ref: '#/components/schemas/Address'}
+    Address:
+      type: object
+      required: [street, city, zip]
+      properties:
+        street: {type: string}
+        city: {type: string}
+        zip: {type: string}

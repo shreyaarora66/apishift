@@ -1,0 +1,28 @@
+# Benchmark case (see customers_rename/case.yaml for the format).
+name: payments_status_rename
+description: >
+  Paylane Payments API 1.0.0 -> 2.0.0 renames status to state.
+  "status" is one of the most common names in code, so most matches are traps:
+  HTTP resp.status, our own job queue, our health check, our Order model.
+  Also a field read through a constant IMPORTED from another file, which the
+  static locator can't follow (expected miss: reconcile.py:7).
+
+old_spec: specs/v1.yaml
+new_spec: specs/v2.yaml
+repo: repo
+
+affected:
+  - src/payments/fields.py:2         # STATUS = "status"  (constant for the API field)
+  - src/payments/reconcile.py:7      # p[STATUS], constant imported from fields.py (hidden)
+  - src/payments/service.py:6        # payment["status"]
+  - src/payments/service.py:10       # fetch_payment(...).get("status", ...)
+  - tests/test_service.py:5          # fixture in the API's shape
+
+unrelated:
+  - src/payments/client.py:10        # resp.status: the HTTP status code
+  - src/payments/client.py:11        # same, in the error message
+  - src/jobs/queue.py:7              # job["status"]: our own Redis job queue
+  - src/jobs/queue.py:12             # job.get("status")
+  - src/web/health.py:5              # {"status": "ok"}: OUR health check response
+  - src/models/order.py:8            # Order.status: our own database model
+  - src/models/order.py:11           # self.status on that model

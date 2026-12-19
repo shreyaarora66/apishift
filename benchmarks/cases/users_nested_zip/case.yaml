@@ -1,0 +1,26 @@
+# Benchmark case (see customers_rename/case.yaml for the format).
+name: users_nested_zip
+description: >
+  Shiply Users API 1.4.0 -> 2.0.0 renames the NESTED field address.zip to
+  address.postal_code. The locator searches for the last name, "zip", which
+  is also a file format and a Python built-in. Traps: ARCHIVE_FORMAT = "zip"
+  for backups, and zip() in a report helper (a text search would flag it;
+  the AST locator should not). Also a CLASS constant Keys.ZIP, which the
+  locator can't follow (expected miss: shipping.py:11).
+
+old_spec: specs/v1.yaml
+new_spec: specs/v2.yaml
+repo: repo
+
+affected:
+  - src/users/address.py:11          # Address.zip: model mirrors the API's address
+  - src/users/address.py:14          # self.zip on that model
+  - src/users/address.py:19          # addr["zip"] (and zip=...)
+  - src/users/shipping.py:6          # Keys.ZIP = "zip"
+  - src/users/shipping.py:11         # addr[Keys.ZIP], via a class constant (hidden)
+  - tests/test_address.py:5          # fixture in the API's shape
+  - tests/test_address.py:7          # assertion on the model field
+
+unrelated:
+  - src/backup/archive.py:4          # ARCHIVE_FORMAT = "zip": a file format
+  - src/reports/pairs.py:5           # zip(names, values): the Python built-in
