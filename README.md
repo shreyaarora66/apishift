@@ -1,6 +1,22 @@
 # APIShift
 
-**AI-powered API migration assistant.** Give it two versions of an OpenAPI spec and a Python codebase. It finds every breaking change, locates the exact lines of code it breaks, writes a patch, and checks the patch by running your tests.
+[![tests](https://github.com/shreyaarora66/apishift/actions/workflows/tests.yml/badge.svg)](https://github.com/shreyaarora66/apishift/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
+**AI-powered API migration assistant.** When an API you depend on ships a new version, APIShift finds every breaking change, pinpoints the exact lines of your Python code that break, writes a patch, and checks the patch by running your tests in a sandbox.
+
+![APIShift UI: pipeline progress, root cause and impact map](docs/images/ui-overview.png)
+
+## Highlights
+
+- **Hybrid static + LLM design.** AST analysis finds every candidate line (100% recall). An LLM then filters false alarms, which lifts precision from **62% to 100%**.
+- **The LLM is never trusted blindly.** Every edit must match exactly once and parse as valid Python. Patches are re-scanned and tested in a temp copy, and a patch that **weakens tests** is flagged.
+- **Measured, not guessed.** A labelled benchmark (4 cases, 38 lines, built around traps) with precision, recall, F1, and attribution of each mistake to the static step or the LLM.
+- **Fail-safe.** If the model times out or is unsure, the line is kept, never silently dropped. Incomplete runs are labelled as such.
+- **Provider-agnostic.** Gemini (free tier) and Claude behind one `ask()` interface, with structured JSON outputs, retries and rate-limit handling.
+- **Local web UI** with live pipeline progress, an impact map, the patch diff and the validation report. Standard library only: no web framework.
+- **130 tests**, CI on Linux and Windows.
 
 ## How it works
 
@@ -13,38 +29,44 @@ old spec + new spec ──► 1. Diff      deterministic OpenAPI diff, each chan
                                      and flag test files the patch weakened
 ```
 
-The LLM never edits files directly: every step it takes is checked by deterministic code. When the model is unsure or fails, the tool keeps the line (fail-safe) instead of dropping it.
-
 ## Results (benchmark: 4 cases, 38 hand-labelled lines)
 
 | Approach | Precision | Recall | F1 |
 |---|---|---|---|
 | Static locator only | 62.2% | 100% | 76.7% |
-| Static + LLM verifier (Gemini 3.5 Flash) | **100%** | **100%** | **100%** |
+| Static + LLM verifier (Gemini 3.5 Flash and 3.5 Flash-Lite) | **100%** | **100%** | **100%** |
 
-**End to end with patches** (Gemini 3.5 Flash-Lite, free tier): **3 / 4 patches pass validation**, and all 4 cases finish in **about 15 seconds** (cases run in parallel). The 4th patch deleted the only test for an endpoint the new API removes, and the validator flagged it for human review ("patch weakened tests: assertions 1 -> 0") instead of passing it.
+| End to end (Gemini 3.5 Flash-Lite, free tier) | |
+|---|---|
+| Patches passing validation | **3 / 4** |
+| Time for all 4 cases (run in parallel) | **~15 s** |
+| Tokens | ~9.6k in / ~4.4k out, $0 |
 
-Both LLM runs gave the same result. Each costs about 6k input and 2k output tokens, on the free tier. The benchmark includes traps such as same-named fields from other APIs, nested keys, constants imported across modules, and class constants. Results are in `benchmarks/results/`.
+The 4th patch deleted the only test for an endpoint the new API removes. The validator flagged it for human review ("patch weakened tests: assertions 1 -> 0") instead of passing it.
+
+Results repeat exactly across runs. The benchmark's traps include same-named fields from other APIs, HTTP `resp.status`, Python's built-in `zip()`, nested keys, constants imported across modules, and class constants. Raw results are in `benchmarks/results/`.
+
+![Patch view: per-file diffs with status](docs/images/ui-patch.png)
 
 ## Quick start
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
-pip install pyyaml anthropic pytest
-pytest                            # 130 tests
+pip install -e ".[dev]"
+pytest                            # 130 tests, no API key needed
 
 # Web UI at http://127.0.0.1:8765
-python -m apishift serve
+apishift serve
 
 # CLI
-python -m apishift diff   examples/specs/customers_v2.3.0.yaml examples/specs/customers_v2.4.0.yaml
-python -m apishift locate examples/specs/customers_v2.3.0.yaml examples/specs/customers_v2.4.0.yaml --repo examples/sample_repo
-python -m apishift eval --baseline-only
-python -m apishift eval --provider gemini --model gemini-3.5-flash-lite --with-patch   # ~15 s
+apishift diff   examples/specs/customers_v2.3.0.yaml examples/specs/customers_v2.4.0.yaml
+apishift locate examples/specs/customers_v2.3.0.yaml examples/specs/customers_v2.4.0.yaml --repo examples/sample_repo
+apishift eval --baseline-only                          # static benchmark, free
+apishift eval --provider gemini --with-patch           # full pipeline, ~15 s
 ```
 
-The LLM steps need a key. **Gemini** (free tier) uses `GEMINI_API_KEY` with `--provider gemini`. **Claude** uses `ANTHROPIC_API_KEY`.
+The LLM steps need a key. **Gemini** (free tier, default model `gemini-3.5-flash-lite`) uses `GEMINI_API_KEY` with `--provider gemini`. **Claude** uses `ANTHROPIC_API_KEY`.
 
 ## Web UI
 
@@ -63,3 +85,7 @@ The UI is a local, dependency-free web app. You pick a case and an LLM, and watc
 | `apishift/pipeline.py`, `server.py`, `ui/` | Web UI |
 | `benchmarks/cases/` | Labelled benchmark cases (specs, repo, answer key) |
 | `docs/STEPS.md` | Step-by-step build notes |
+
+## License
+
+MIT

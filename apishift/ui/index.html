@@ -769,6 +769,7 @@
       });
     }
     tabs.forEach(function (t) { t.addEventListener("click", function () { showTab(t.getAttribute("data-tab")); }); });
+    if (/^#(overview|patch|validation|benchmark)$/.test(location.hash)) { showTab(location.hash.slice(1)); }  // link to a tab
 
     /* ---------- status ---------- */
     function setStatus(kind, label) {
@@ -809,6 +810,7 @@
         body: JSON.stringify({ case: $("case-select").value, provider: $("provider-select").value,
                                run_tests: $("tests-check").checked })
       }).then(function (started) {
+        history.replaceState(null, "", "?run=" + encodeURIComponent(started.id));  // shareable link to this run
         state.poll = setInterval(function () { poll(started.id); }, 1000);
         poll(started.id);
       }).catch(finishWithError);
@@ -816,6 +818,8 @@
 
     function poll(id) {
       api("/api/runs/" + encodeURIComponent(id)).then(function (run) {
+        if ($("case-select").value !== run.case) { $("case-select").value = run.case; describeCase(); }
+        $("provider-select").value = run.provider;  // controls match the run on screen (e.g. a reopened ?run= link)
         renderTrace(run.stages);
         if (run.state === "running") {
           var current = Object.keys(run.stages).filter(function (k) { return run.stages[k].state === "running"; })[0];
@@ -1047,7 +1051,10 @@
       patch: { label: "LLM proposes a patch", state: "waiting" },
       validate: { label: "Validate the patch in a temp copy", state: "waiting" }
     });
-    loadCases().catch(function (e) { showError("Could not reach the APIShift server: " + e.message); });
+    loadCases().then(function () {
+      var runId = new URLSearchParams(location.search).get("run");  // ?run=<id> reopens an earlier run
+      if (runId) { state.poll = setInterval(function () { poll(runId); }, 1000); poll(runId); }
+    }).catch(function (e) { showError("Could not reach the APIShift server: " + e.message); });
     loadBenchmark();
   })();
   </script>

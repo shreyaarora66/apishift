@@ -186,4 +186,4 @@ def test_cli_eval_with_gemini_reports_provider_and_model(capsys, monkeypatch, tm
     from test_evaluate import write_case
     assert cli.main(["eval", "--provider", "gemini", "--cases", str(write_case(tmp_path))]) == 0
     out = capsys.readouterr().out
-    assert "model: gemini/gemini-3.5-flash" in out
+    assert "model: gemini/gemini-3.5-flash-lite" in out

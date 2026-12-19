@@ -1,12 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "apishift"
 version = "0.1.0"
-description = "AI-powered API migration assistant"
+description = "AI-powered API migration assistant: finds the code an API change breaks, patches it, and validates the patch"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6", "anthropic>=2.18"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+
+[project.scripts]
+apishift = "apishift.cli:main"
+
+[tool.setuptools]
+packages = ["apishift"]
+
+[tool.setuptools.package-data]
+apishift = ["ui/*.html"]
 
 [tool.pytest.ini_options]
 # Lets tests `import apishift` without installing the package first.

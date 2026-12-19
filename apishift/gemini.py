@@ -34,7 +34,7 @@ from .verifier import JudgeError, MissingCredentials
 
 # gemini-2.5-flash was retired for new users in 2026; Google renames models
 # over time, so check https://aistudio.google.com and use --model if needed.
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # fast, own free-tier quota; same benchmark scores as 3.5 Flash
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 KEY_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
 RETRIES = 3              # attempts after the first, on 429/503/network errors

@@ -4,8 +4,8 @@ description: >
   Paylane Payments API 1.0.0 -> 2.0.0 renames status to state.
   "status" is one of the most common names in code, so most matches are traps:
   HTTP resp.status, our own job queue, our health check, our Order model.
-  Also a field read through a constant IMPORTED from another file, which the
-  static locator can't follow (expected miss: reconcile.py:7).
+  Also a field read through a constant IMPORTED from another file
+  (reconcile.py:7), which the locator follows across modules.
 
 old_spec: specs/v1.yaml
 new_spec: specs/v2.yaml

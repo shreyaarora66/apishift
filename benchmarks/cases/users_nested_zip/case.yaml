@@ -5,8 +5,8 @@ description: >
   address.postal_code. The locator searches for the last name, "zip", which
   is also a file format and a Python built-in. Traps: ARCHIVE_FORMAT = "zip"
   for backups, and zip() in a report helper (a text search would flag it;
-  the AST locator should not). Also a CLASS constant Keys.ZIP, which the
-  locator can't follow (expected miss: shipping.py:11).
+  the AST locator should not). Also a CLASS constant Keys.ZIP
+  (shipping.py:11), which the locator resolves.
 
 old_spec: specs/v1.yaml
 new_spec: specs/v2.yaml
