@@ -963,3 +963,17 @@ The JavaScript is checked for syntax errors (`node --check`); the page itself is
 
 ### Interview one-liner
 > "The UI is a dependency-free local web app: the browser starts a run, the server executes the pipeline in a background thread, and the page polls for progress, so a two-minute LLM run shows each step live. It binds to localhost only, keeps the API key server-side, only accepts whitelisted cases, and escapes every string from the analysed repo to prevent XSS."
+
+---
+
+## Bug found by CI: stale bytecode could pass a broken patch
+
+When the repo went on GitHub, CI (Linux and Windows, Python 3.11 and 3.13) failed one validator test on 2 of 4 machines.
+
+**What happened:** the "before" test run made Python save compiled `.pyc` files. The test's patch changes `a + b` to `a - b`, which keeps the file **the same size**. Python treats a `.pyc` as fresh if the source's **size and modification time (whole seconds)** match. On a fast machine the patch was written in the same second, so the "after" run used the **old compiled code**, and a broken patch looked like it passed.
+
+**Fix:** validation runs tests with `PYTHONDONTWRITEBYTECODE=1`, so no `.pyc` is left between the two runs.
+
+**Tests:** 2 new (132 total): tests run without writing bytecode; a same-size patch is still caught (repeated 3 times).
+
+**Interview point:** "CI on several OS and Python versions found a race my laptop never hit: Python's `.pyc` freshness check uses whole-second mtimes, so a same-size patch could be validated against stale bytecode. Exactly the kind of false 'pass' a validator must never give."

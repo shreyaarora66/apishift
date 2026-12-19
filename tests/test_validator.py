@@ -208,3 +208,20 @@ def test_verdict_says_when_the_patch_removed_every_test():
     result = ValidationResult(tests_before=TestRun("failed", "1 failed"), tests_after=TestRun("no_tests", "no tests ran"))
     _verdict(result, SimpleNamespace(rejected=[], warnings=[]))
     assert any("no tests are left after the patch" in r for r in result.reasons)
+
+
+def test_tests_run_without_writing_bytecode(tmp_path):
+    # A stale .pyc from the "before" run could make the "after" run test the old code.
+    import sys
+    from apishift.validator import run_tests
+    check = "import os, sys; sys.exit(0 if os.environ.get('PYTHONDONTWRITEBYTECODE') == '1' else 1)"
+    assert run_tests([sys.executable, "-c", check], tmp_path).status == "passed"
+
+
+def test_same_size_patch_in_the_same_second_is_still_caught(tmp_path):
+    # Regression: a + b -> a - b keeps the file size; it must still fail after the patch.
+    for i in range(3):
+        (tmp_path / str(i)).mkdir()
+        repo, patch = make_repo(tmp_path / str(i), "assert total(2, 2) == 4")
+        result = validate(patch, [], VerifyResult(targets=[]), repo)
+        assert result.tests_after.status == "failed"

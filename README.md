@@ -16,7 +16,7 @@
 - **Fail-safe.** If the model times out or is unsure, the line is kept, never silently dropped. Incomplete runs are labelled as such.
 - **Provider-agnostic.** Gemini (free tier) and Claude behind one `ask()` interface, with structured JSON outputs, retries and rate-limit handling.
 - **Local web UI** with live pipeline progress, an impact map, the patch diff and the validation report. Standard library only: no web framework.
-- **130 tests**, CI on Linux and Windows.
+- **132 tests**, CI on Linux and Windows.
 
 ## How it works
 
@@ -54,7 +54,7 @@ Results repeat exactly across runs. The benchmark's traps include same-named fie
 python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -e ".[dev]"
-pytest                            # 130 tests, no API key needed
+pytest                            # 132 tests, no API key needed
 
 # Web UI at http://127.0.0.1:8765
 apishift serve

@@ -29,6 +29,7 @@ your own test suite), but only validate repos you trust.
 from __future__ import annotations
 
 import ast
+import os
 import re
 import shutil
 import subprocess
@@ -129,9 +130,15 @@ SUMMARY_RE = re.compile(r"\b(passed|failed|error|errors|no tests ran)\b")
 
 
 def run_tests(cmd: list[str], cwd: Path, timeout: int = TEST_TIMEOUT) -> TestRun:
-    """Run the test command. pytest exit codes: 0 ok, 1 failures, 5 no tests."""
+    """Run the test command. pytest exit codes: 0 ok, 1 failures, 5 no tests.
+
+    PYTHONDONTWRITEBYTECODE: the "before" run must not leave .pyc files behind. Python
+    decides a .pyc is stale by source mtime (whole seconds) and size, so a patch that keeps
+    the size (a + b -> a - b) written in the same second would make the "after" run test
+    the OLD code and pass a broken patch. (CI caught this.)"""
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
     try:
-        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return TestRun("error", f"timed out after {timeout}s")
     except OSError as exc:
