@@ -198,7 +198,10 @@ def _verdict(result: ValidationResult, patch: PatchResult) -> None:
     if after is None:
         attention.append("tests were not run")
     elif after.status == "no_tests":
-        attention.append("the repo has no tests, so only the re-scan checked the patch")
+        if before is not None and before.status != "no_tests":
+            attention.append("no tests are left after the patch, so only the re-scan checked it")
+        else:
+            attention.append("the repo has no tests, so only the re-scan checked the patch")
     elif before and before.status == "passed" and after.status != "passed":
         fail.append(f"tests passed before the patch and {after.status} after it")
     elif after.status != "passed":

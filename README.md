@@ -22,6 +22,8 @@ The LLM never edits files directly: every step it takes is checked by determinis
 | Static locator only | 62.2% | 100% | 76.7% |
 | Static + LLM verifier (Gemini 3.5 Flash) | **100%** | **100%** | **100%** |
 
+**End to end with patches** (Gemini 3.5 Flash-Lite, free tier): **3 / 4 patches pass validation**, and all 4 cases finish in **about 15 seconds** (cases run in parallel). The 4th patch deleted the only test for an endpoint the new API removes, and the validator flagged it for human review ("patch weakened tests: assertions 1 -> 0") instead of passing it.
+
 Both LLM runs gave the same result. Each costs about 6k input and 2k output tokens, on the free tier. The benchmark includes traps such as same-named fields from other APIs, nested keys, constants imported across modules, and class constants. Results are in `benchmarks/results/`.
 
 ## Quick start
@@ -30,7 +32,7 @@ Both LLM runs gave the same result. Each costs about 6k input and 2k output toke
 python -m venv .venv
 .venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install pyyaml anthropic pytest
-pytest                            # 128 tests
+pytest                            # 130 tests
 
 # Web UI at http://127.0.0.1:8765
 python -m apishift serve
@@ -39,6 +41,7 @@ python -m apishift serve
 python -m apishift diff   examples/specs/customers_v2.3.0.yaml examples/specs/customers_v2.4.0.yaml
 python -m apishift locate examples/specs/customers_v2.3.0.yaml examples/specs/customers_v2.4.0.yaml --repo examples/sample_repo
 python -m apishift eval --baseline-only
+python -m apishift eval --provider gemini --model gemini-3.5-flash-lite --with-patch   # ~15 s
 ```
 
 The LLM steps need a key. **Gemini** (free tier) uses `GEMINI_API_KEY` with `--provider gemini`. **Claude** uses `ANTHROPIC_API_KEY`.

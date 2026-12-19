@@ -23,6 +23,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol
@@ -118,6 +119,7 @@ class ClaudeJudge:
         self.effort = effort
         self.input_tokens = 0
         self.output_tokens = 0
+        self._lock = threading.Lock()  # eval may call ask() from several threads
 
     def ask(self, system: str, prompt: str, schema: dict) -> dict:
         try:
@@ -145,8 +147,9 @@ class ClaudeJudge:
         )
 
     def _read(self, response) -> dict:
-        self.input_tokens += response.usage.input_tokens
-        self.output_tokens += response.usage.output_tokens
+        with self._lock:
+            self.input_tokens += response.usage.input_tokens
+            self.output_tokens += response.usage.output_tokens
         if response.stop_reason == "refusal":
             raise JudgeError("the model declined to answer")
         if response.stop_reason == "max_tokens":

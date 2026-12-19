@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -103,6 +104,7 @@ class GeminiJudge:
         self.sleep = sleep
         self.input_tokens = 0
         self.output_tokens = 0
+        self._lock = threading.Lock()  # eval may call ask() from several threads
 
     def ask(self, system: str, prompt: str, schema: dict) -> dict:
         if not self.api_key:
@@ -143,8 +145,9 @@ class GeminiJudge:
             raise JudgeError(f"Gemini returned HTTP {status}: {message}")
 
         usage = data.get("usageMetadata") or {}
-        self.input_tokens += int(usage.get("promptTokenCount", 0))
-        self.output_tokens += int(usage.get("candidatesTokenCount", 0))
+        with self._lock:
+            self.input_tokens += int(usage.get("promptTokenCount", 0))
+            self.output_tokens += int(usage.get("candidatesTokenCount", 0))
 
         block = (data.get("promptFeedback") or {}).get("blockReason")
         if block:

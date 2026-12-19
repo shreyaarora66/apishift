@@ -224,3 +224,14 @@ def test_eval_without_credentials_points_to_the_free_mode(capsys, monkeypatch):
     monkeypatch.setattr(cli, "ClaudeJudge", NoCreds)
     assert cli.main(["eval"]) == 2
     assert "--baseline-only" in capsys.readouterr().err
+
+
+def test_parallel_run_matches_sequential_and_reports_progress():
+    # Same scores, same case order, whatever order the threads finish in.
+    cases = find_cases(CASES)
+    seen = []
+    parallel = run_eval(cases, judge=None, workers=4, on_done=lambda r, done, total: seen.append((done, total)))
+    sequential = run_eval(cases, judge=None)
+    assert [r.case.name for r in parallel.results] == [c.name for c in cases]
+    assert [r.baseline.to_dict() for r in parallel.results] == [r.baseline.to_dict() for r in sequential.results]
+    assert seen == [(i, len(cases)) for i in range(1, len(cases) + 1)]

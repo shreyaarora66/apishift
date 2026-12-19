@@ -30,8 +30,10 @@ Each FN is also split by WHO missed it, because the fixes are different:
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import yaml
 
@@ -246,6 +248,16 @@ def evaluate_case(case: Case, judge: Judge | None, with_patch: bool = False,
 
 
 def run_eval(cases: list[Case], judge: Judge | None, model: str | None = None,
-             with_patch: bool = False, test_cmd: list[str] | None = DEFAULT_TEST_CMD) -> EvalRun:
-    return EvalRun([evaluate_case(c, judge, with_patch, test_cmd) for c in cases],
-                   model if judge is not None else None)
+             with_patch: bool = False, test_cmd: list[str] | None = DEFAULT_TEST_CMD,
+             workers: int = 1, on_done: Callable[[CaseResult, int, int], None] | None = None) -> EvalRun:
+    """Score every case. workers > 1 runs cases at the same time (each LLM call mostly waits on
+    the network, so threads help a lot). Results keep the cases' order; on_done(result, done,
+    total) is called as each case finishes, so long runs show progress."""
+    results: list[CaseResult | None] = [None] * len(cases)
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = {pool.submit(evaluate_case, c, judge, with_patch, test_cmd): i for i, c in enumerate(cases)}
+        for done, future in enumerate(as_completed(futures), 1):
+            results[futures[future]] = result = future.result()
+            if on_done:
+                on_done(result, done, len(cases))
+    return EvalRun(results, model if judge is not None else None)

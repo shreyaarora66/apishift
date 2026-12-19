@@ -6,7 +6,7 @@
   python -m apishift patch  OLD_SPEC NEW_SPEC --repo PATH [--dry-run] [--model M] [--out FILE] [--json]
                             [--no-tests] [--test-cmd CMD]   (Steps 3a + 3b)
   python -m apishift serve  [--port N] [--no-browser]   (Step 5: web UI at http://127.0.0.1:8765)
-  python -m apishift eval   [--cases DIR] [--baseline-only] [--with-patch] [--model M] [--out FILE] [--json]   (Step 4)
+  python -m apishift eval   [--cases DIR] [--baseline-only] [--with-patch] [--model M] [--workers N] [--out FILE] [--json]   (Step 4)
 
 Exit codes follow the linter convention so this can gate a CI pipeline:
   0 = nothing breaking, 1 = breaking changes (diff) / affected code (locate), 2 = error.
@@ -102,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
                                           f"{DEFAULT_GEMINI_MODEL} for gemini)")
     eval_cmd.add_argument("--out", help="also save the full results as JSON to this file")
     eval_cmd.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    eval_cmd.add_argument("--workers", type=int, default=4,
+                          help="cases to run at the same time (default 4; use 1 for strict free-tier rate limits)")
     serve_cmd = sub.add_parser("serve", help="open the web UI (local only)")
     serve_cmd.add_argument("--port", type=int, default=8765, help="port (default 8765)")
     serve_cmd.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
@@ -293,6 +295,12 @@ def _eval_json(run, judge) -> dict:
     }
 
 
+def _print_progress(result, done: int, total: int) -> None:
+    """One line per finished case, on stderr, so a long run never looks frozen."""
+    extra = f"  patch: {result.patch_verdict}" if result.patch_verdict else ""
+    print(f"[{done}/{total}] {result.case.name}  {result.seconds:.1f}s{extra}", file=sys.stderr, flush=True)
+
+
 def _run_eval(args) -> int:
     try:
         cases = find_cases(args.cases)
@@ -302,7 +310,8 @@ def _run_eval(args) -> int:
     judge = None if args.baseline_only else _make_judge(args)
     try:
         run = run_eval(cases, judge, judge and f"{args.provider}/{judge.model}", args.with_patch,
-                       None if args.no_tests else DEFAULT_TEST_CMD)
+                       None if args.no_tests else DEFAULT_TEST_CMD, workers=args.workers,
+                       on_done=_print_progress)
     except MissingCredentials as exc:
         print(_credentials_help(args, exc, "add --baseline-only to score static analysis alone"),
               file=sys.stderr)

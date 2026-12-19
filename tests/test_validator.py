@@ -200,3 +200,11 @@ def test_patch_command_runs_the_whole_pipeline(monkeypatch, tmp_path, capsys):
     assert "before patch: passed" in out and "after patch:  passed" in out
     assert "ok       tests/test_customer_api.py  assertions 1 -> 1" in out
     assert '+ID_FIELD = "customer_id"' in out_file.read_text()
+
+
+def test_verdict_says_when_the_patch_removed_every_test():
+    from types import SimpleNamespace
+    from apishift.validator import TestRun, ValidationResult, _verdict
+    result = ValidationResult(tests_before=TestRun("failed", "1 failed"), tests_after=TestRun("no_tests", "no tests ran"))
+    _verdict(result, SimpleNamespace(rejected=[], warnings=[]))
+    assert any("no tests are left after the patch" in r for r in result.reasons)

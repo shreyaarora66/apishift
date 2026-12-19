@@ -862,7 +862,26 @@ Mistakes: none
 
 Tests: 4 new (115 total, all passing): timeouts retried; a timeout that never clears gives a clear error; the real transport turns a timeout into a network error; lines the LLM never judged aren't blamed on it.
 
-PATCH_RESULTS_PLACEHOLDER
+### Patch quality: the full pipeline, end to end
+`apishift eval --provider gemini --model gemini-3.5-flash-lite --with-patch` (2 runs, same result both times):
+
+| | Result |
+|---|---|
+| Finding affected code (LLM) | 100% precision, 100% recall (same as Flash) |
+| Patches passing validation | **3 / 4** |
+| Time for all 4 cases | **~15 seconds** (cases run at the same time) |
+| Tokens | ~9.6k in / ~4.4k out, $0 (free tier) |
+
+**The 4th case (`invoices_endpoint_changes`) got "attention", and that is the safety check working.** The new API removes `DELETE /invoices/{id}`. The repo's only test checks exactly that DELETE call. The model's patch deleted the test (reasonable: the feature is gone). APIShift doesn't silently accept that: it reports "the patch weakened tests/test_client.py: assertions 1 -> 0" and "no tests are left after the patch", so a human must review it. That is what Check 3 in Step 3b was built for.
+
+**Why Flash-Lite?** The free tier allows only **20 requests per day per model** for Gemini 3.5 Flash. The first patch run used up that quota and then kept waiting on "quota exceeded" errors, so it looked frozen for 30+ minutes. Flash-Lite has its own quota, answers in about 1 second instead of 8 to 17, and scored the same on finding affected code.
+
+**Speed fixes that came out of this:**
+- `--workers N` (default 4): runs cases at the same time. LLM calls mostly wait on the network, so threads help a lot. Results keep the same order, and token counters are protected with a lock.
+- A progress line per finished case (`[2/4] users_nested_zip  12.3s  patch: pass`), so a run never looks frozen again.
+- A clearer message when a patch removes every test ("no tests are left after the patch" instead of "the repo has no tests").
+
+Tests: 2 new (130 total, all passing): a parallel run gives the same scores in the same order as a one-by-one run and reports progress; the new "no tests left" message.
 
 ### Interview one-liner
 > "On my 4-case benchmark, static analysis alone gets 100% recall but 62% precision. Adding the LLM filter (Gemini 3.5 Flash, free tier) took precision to 100% with no loss of recall, and it was consistent over two runs. I also caught an evaluation bug where failed LLM calls were being counted as LLM mistakes, and made the report flag incomplete runs."
